@@ -1,35 +1,35 @@
 // Scroll-driven dissolve of the halftone portrait on the home page.
-// As the page scrolls down, the dots gather into a stream of vapour that rises above the head
-// and then drifts to the left; on the way back up, the stream flows back into the portrait.
-// A dot that has left the portrait floats in the window: its route is planned in window
-// coordinates at the moment of its release, so the stream stays in view below the header while
-// the hero scrolls away. The picture is a pure function of the scroll position. The static SVG
-// stays in place at the top of the page and without JavaScript. When the reader asks for reduced
-// motion, the dots only shrink and fade in place: no dot moves.
+// As the page scrolls down, the portrait's dots stream into the "PH" mark in the sticky header:
+// they leave the head first, rise in an arc and converge on the mark, which glows while it takes
+// them in. On the way back up, the stream flows out of the mark and rebuilds the portrait.
+// The picture is a pure function of the scroll position. A dot's route is planned in window
+// coordinates at the moment of its release, so it travels through the window while the page
+// scrolls on. The static SVG stays in place at the top of the page and without JavaScript.
+// When the reader asks for reduced motion, the dots only shrink and fade in place.
 (function () {
   'use strict';
 
   var wrap = document.querySelector('.hero-portrait');
-  if (!wrap || !window.matchMedia) return;
+  var mark = document.querySelector('.logo-mark');
+  if (!wrap || !mark || !window.matchMedia) return;
   var reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
 
-  // The canvas covers the window and lies behind all content (see .hero-vapour in site.css).
+  // One canvas over the whole window, above the header, never taking a click (.hero-vapour in site.css).
   var canvas = document.createElement('canvas');
   canvas.className = 'hero-vapour';
   canvas.setAttribute('aria-hidden', 'true');
   var ctx = canvas.getContext('2d');
   if (!ctx) return;
-  wrap.appendChild(canvas);
-  var header = document.querySelector('.header');
+  document.body.appendChild(canvas);
 
   var BUCKETS = 12;
-  var WINDOW = 0.5;   // share of the scroll range over which one dot makes its whole journey
+  var WINDOW = 0.45;  // share of the scroll range over which one dot makes its whole journey
   var cache = {};
   var queued = false;
 
   function clamp(v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; }
 
-  // Deterministic noise per dot, so the dissolve looks the same each time it plays.
+  // Deterministic noise per dot, so the stream looks the same each time it plays.
   function noise(i, k) {
     var x = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453;
     return x - Math.floor(x);
@@ -58,10 +58,10 @@
       dots.push({
         x: x + r, y: y, r: r,
         // Dots near the top of the head leave first; the noise keeps the front ragged.
-        start: 0.34 * (y / 1000) + 0.16 * noise(i, 1),
-        spread: noise(i, 2) - 0.5, gather: noise(i, 3), rise: noise(i, 4),
-        band: noise(i, 5), reach: noise(i, 6),
-        phase: noise(i, 7) * 6.2832, wobble: 0.012 + noise(i, 8) * 0.03
+        start: 0.4 * (y / 1000) + 0.15 * noise(i, 1),
+        // Where in the mark the dot lands, and how its arc bends.
+        tx: 0.18 + 0.64 * noise(i, 2), ty: 0.18 + 0.64 * noise(i, 3),
+        lift: noise(i, 4), lean: noise(i, 5) - 0.5, run: noise(i, 6)
       });
       i += 1;
     }
@@ -81,6 +81,11 @@
     var start = Math.max(0, rect.top + window.scrollY - window.innerHeight * 0.55);
     var span = size * 1.5;
     var p = clamp((window.scrollY - start) / span, 0, 1);
+    var move = reduce.matches ? 0 : 1;
+
+    // The mark glows while it takes the dots in, and is calm again once all have arrived.
+    mark.style.setProperty('--absorb', move ? Math.sin(Math.PI * clamp((p - 0.3) / 0.7, 0, 1)).toFixed(3) : '0');
+
     if (p <= 0) {
       wrap.classList.remove('is-dissolving');
       ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -95,14 +100,14 @@
     if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, w, h);
+    if (p >= 1) return;
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
 
     var k = size / 1000;
-    var move = reduce.matches ? 0 : 1;
-    var ceiling = (header ? header.getBoundingClientRect().bottom : 0) + 18;
+    var logo = mark.getBoundingClientRect();
 
     // The disc fades out over the first part of the scroll.
-    var discAlpha = 1 - clamp(p / 0.5, 0, 1);
+    var discAlpha = 1 - clamp(p / 0.45, 0, 1);
     if (discAlpha > 0) {
       ctx.globalAlpha = discAlpha;
       ctx.fillStyle = set.disc;
@@ -118,27 +123,23 @@
     for (var i = 0; i < dots.length; i++) {
       var dot = dots[i];
       var t = clamp((p - dot.start) / WINDOW, 0, 1);
-      var alpha = 1 - t * t * t;
+      // Fully visible on the way, fading only as it reaches the mark.
+      var alpha = t < 0.8 ? 1 : 1 - (t - 0.8) / 0.2;
       if (alpha <= 0.02) continue;
       var x = rect.left + dot.x * k, y = rect.top + dot.y * k;
       if (t > 0 && move) {
-        // Where the dot was when it left the portrait: the portrait has scrolled on since then.
-        var top0 = rect.top + (window.scrollY - (start + dot.start * span));
-        var x0 = x, y0 = top0 + dot.y * k;
-        // Route in window coordinates: gather above the head, rise to a band below the header,
-        // then drift left along that band, rising a little more.
-        var gx = rect.left + (520 + dot.spread * 120) * k;
-        var x1 = x0 * 0.3 + gx * 0.7, y1 = y0 - (0.16 + 0.08 * dot.gather) * size;
-        var band = Math.max(ceiling + dot.band * 0.25 * size, top0 - (0.18 + 0.14 * dot.rise) * size);
-        var x2 = gx - 0.15 * size, y2 = band;
-        var x3 = rect.left - (2.1 + 0.6 * dot.reach) * size, y3 = Math.max(ceiling, band - (0.08 + 0.1 * dot.rise) * size);
-        var u = 1 - t, a = u * u * u, bq = 3 * u * u * t, c = 3 * u * t * t, dq = t * t * t;
+        // Where the dot was when it left: the portrait has scrolled on since then.
+        var x0 = x, y0 = rect.top + (window.scrollY - (start + dot.start * span)) + dot.y * k;
+        var x3 = logo.left + dot.tx * logo.width, y3 = logo.top + dot.ty * logo.height;
+        // Rise first, then run in along the header towards the mark.
+        var x1 = x0 + dot.lean * 0.25 * size, y1 = y0 - (0.35 + 0.3 * dot.lift) * size;
+        var x2 = x3 + Math.max(120, (0.35 + 0.25 * dot.run) * (x0 - x3)), y2 = y3 + (dot.lift - 0.5) * 30;
+        var e = t * t * (3 - 2 * t);
+        var u = 1 - e, a = u * u * u, bq = 3 * u * u * e, c = 3 * u * e * e, dq = e * e * e;
         x = a * x0 + bq * x1 + c * x2 + dq * x3;
         y = a * y0 + bq * y1 + c * y2 + dq * y3;
-        // A sideways wobble that grows as the vapour travels.
-        y += Math.sin(t * 10 + dot.phase) * dot.wobble * size * t;
       }
-      var r = dot.r * k * (1 - 0.4 * t);
+      var r = Math.max(0.6, dot.r * k * (1 - 0.65 * t));
       buckets[Math.min(BUCKETS - 1, Math.floor(alpha * BUCKETS))].push(x, y, r);
     }
     ctx.fillStyle = set.ink;
