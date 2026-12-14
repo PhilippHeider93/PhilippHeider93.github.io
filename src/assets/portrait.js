@@ -1,14 +1,14 @@
 // Scroll-driven dissolve of the halftone portrait on the home page.
 // Each dot rises, drifts and fades as the page scrolls down, and returns on the way back up:
 // the picture is a pure function of the scroll position. The static SVG stays in place at the
-// top of the page, without JavaScript, and when the reader asks for reduced motion.
+// top of the page and without JavaScript. When the reader asks for reduced motion, the dots
+// only shrink and fade in place: no dot moves.
 (function () {
   'use strict';
 
   var wrap = document.querySelector('.hero-portrait');
   if (!wrap || !window.matchMedia) return;
   var reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
-  if (reduce.matches) return;
 
   var canvas = document.createElement('canvas');
   canvas.className = 'hero-vapour';
@@ -93,6 +93,7 @@
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
 
     var k = size / 1000, ox = PAD_X * size, oy = PAD_TOP * size;
+    var move = reduce.matches ? 0 : 1;
 
     // The disc fades out over the first part of the scroll.
     var discAlpha = 1 - clamp(p / 0.6, 0, 1);
@@ -114,8 +115,8 @@
       var e = q * q;
       var alpha = Math.pow(1 - q, 1.5);
       if (alpha <= 0.02) continue;
-      var x = ox + dot.x * k + (dot.drift * 0.25 * size + Math.sin(e * 6 + dot.phase) * 0.02 * size) * e;
-      var y = oy + dot.y * k - dot.rise * size * e;
+      var x = ox + dot.x * k + move * (dot.drift * 0.25 * size + Math.sin(e * 6 + dot.phase) * 0.02 * size) * e;
+      var y = oy + dot.y * k - move * dot.rise * size * e;
       var r = dot.r * k * (1 - 0.5 * e);
       buckets[Math.min(BUCKETS - 1, Math.floor(alpha * BUCKETS))].push(x, y, r);
     }
@@ -140,9 +141,7 @@
 
   window.addEventListener('scroll', schedule, { passive: true });
   window.addEventListener('resize', schedule);
-  reduce.addEventListener('change', function () {
-    if (reduce.matches) { wrap.classList.remove('is-dissolving'); canvas.remove(); window.removeEventListener('scroll', schedule); }
-  });
+  if (reduce.addEventListener) reduce.addEventListener('change', schedule);
   new MutationObserver(schedule).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
   schedule();
 })();
