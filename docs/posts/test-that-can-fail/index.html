@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How to ensure a test can fail · Philipp Heider</title>
+<meta name="description" content="A test that cannot fail gives the same false assurance as a safeguard that cannot fail. These are the rules I use to prove that each test can catch the error that it is for.">
+<meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex, noai, noimageai">
+<meta name="googlebot" content="noindex, nofollow, noarchive, nosnippet, noimageindex, noai, noimageai">
+<meta name="bingbot" content="noindex, nofollow, noarchive, nosnippet, noimageindex, noai, noimageai">
+<meta name="tdm-reservation" content="1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/assets/fonts/Inter-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/Inter-Medium.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/site.css?v=0a7bc10b05">
+<script src="/assets/theme.js?v=f9d8fd24f3"></script>
+<script src="/assets/site.js?v=4a2a8e2cb0" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="header"><div class="wrap header-row">
+  <a class="logo" href="/"><span class="logo-mark" aria-hidden="true">PH</span><span class="logo-word">Philipp Heider</span></a>
+  <nav class="nav" aria-label="Main"><a class="nav-link" href="/#posts">Posts</a><a class="nav-link" href="/about/">About</a></nav>
+  <button class="theme-btn" type="button" data-theme-toggle aria-label="Use the dark theme"><svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg><svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+</div></header>
+<main id="main">
+<article class="post">
+  <header class="post-head"><div class="wrap narrow">
+    <a class="back" href="/#posts">All posts</a>
+    <p class="eyebrow"><span>04 / 17</span><span>Testing</span></p>
+    <h1>How to ensure a test can fail</h1>
+    <p class="lead">A test that cannot fail gives the same false assurance as a safeguard that cannot fail. These are the rules I use to prove that each test can catch the error that it is for.</p>
+    <p class="byline"><strong>Philipp Heider</strong><time datetime="2026-12-14">2026-12-14</time><span>3 min read</span></p>
+    <section class="takeaways" aria-label="Key takeaways"><h2>Key takeaways</h2><ul><li>Red first: see the test fail on the old code before you trust it on the new code.</li><li>Add a positive control. An empty comparison passes for nothing at all.</li><li>Remove a line on purpose. If every test stays green, the test is weak or the line is not necessary.</li><li>Never rerun a test or weaken an assertion to get green. Find the cause.</li></ul></section>
+  </div></header>
+  <div class="wrap narrow">
+    <div class="prose">
+<p>A green test suite says that nothing we test is broken. It does not say that the tests can find anything. In one review, I found five checks in my own code base that could not fail. Each passed for any input, even the input it was written to catch.</p>
+<p>This is the same problem as a <a href="/posts/ai-safeguard-fails-loud/">safeguard that fails silently</a>, one level lower.</p>
+<h2 id="rule-1-red-first">Rule 1: red first</h2>
+<p>Write the test before the fix, and run it on the old code. It must fail, for the reason that you expect. Then fix the code and see it pass.</p>
+<p>A test that was never red proves nothing about the fix. My CI enforces a simple form of this rule: a commit that fixes a bug must contain a test.</p>
+<h2 id="rule-2-add-a-positive-control">Rule 2: add a positive control</h2>
+<p>Many checks compare two lists, and the comparison passes when both lists are empty. So a test can be green because the data did not load.</p>
+<figure class="code"><div class="code-head"><span class="code-lang">TypeScript</span><button class="code-copy" type="button" hidden>Copy</button></div><pre><code><span class="t-comment">// Green also when both tables are empty: this alone proves nothing.</span>
+<span class="t-fn">it</span>(<span class="t-string">'every service rate has a baseline rate'</span>, () =&gt; {
+  <span class="t-kw">for</span> (<span class="t-kw">const</span> rate <span class="t-kw">of</span> <span class="t-fn">serviceRates</span>()) <span class="t-fn">expect</span>(<span class="t-fn">baselineRates</span>()).<span class="t-fn">toContainEqual</span>(rate);
+});
+
+<span class="t-comment">// The positive control: the comparison must see real rows.</span>
+<span class="t-fn">it</span>(<span class="t-string">'compares real rows'</span>, () =&gt; {
+  <span class="t-fn">expect</span>(<span class="t-fn">serviceRates</span>().length).<span class="t-fn">toBeGreaterThan</span>(<span class="t-number">0</span>);
+});</code></pre></figure>
+<p>A positive control proves that the check can fire. For a check that must raise an alarm, feed it one known-bad case and assert that the alarm comes.</p>
+<h2 id="rule-3-remove-a-line-on-purpose">Rule 3: remove a line on purpose</h2>
+<p>Change the code on purpose, for example delete a line or invert a condition, and run the tests. If they stay green, you have a surviving mutant. There are two possible causes:</p>
+<ul><li>The test is weak, and it does not see this behaviour.</li><li>The line is not necessary.</li></ul>
+<p>The second cause surprised me more than once. Once, I added a listener to stop a wait loop faster. When I removed it, every test stayed green, because the loop checked the same condition after each short pause. <strong>The surviving mutant was not a missing test. The design was larger than the problem.</strong> I deleted the listener.</p>
+<p>Also look at what a test measures. I once had a test that checked the order of two branches in the source text. A mutation changed the behaviour and kept the text order, so the test stayed green. A test of the behaviour replaced it.</p>
+<h2 id="rule-4-ratchet-coverage-and-skips">Rule 4: ratchet coverage and skips</h2>
+<p>Test coverage and the number of skipped tests are a ratchet in my CI. Coverage can go up but not down, and skips can go down but not up. A change that breaks the ratchet fails, even when all tests pass.</p>
+<h2 id="rule-5-never-get-green-by-rerunning-or-weakening">Rule 5: never get green by rerunning or weakening</h2>
+<p>When a test fails, two shortcuts give green: run it again until it passes, or weaken the assertion. Both hide the cause. I name the cause first. If a test is flaky, the flakiness is the bug.</p>
+<h2 id="treat-tests-as-safeguards">Treat tests as safeguards</h2>
+<p>I ask each test the two questions that I ask each safeguard: can it fail, and does it see real data? A green result that I cannot explain gets no trust.</p>
+    </div>
+    <aside class="author">
+      <p><strong>Philipp Heider</strong> improves processes with software and AI, and builds systems that hold up in production.
+      <a href="/about/">More about me</a>.</p>
+    </aside>
+    <nav class="read-next" aria-label="Read next"><h2>Read next</h2><ul><li><a href="/posts/ai-safeguard-fails-loud/"><span class="rn-meta">01 · AI reliability</span><span class="rn-title">How to ensure an AI safeguard fails loud</span></a></li><li><a href="/posts/ci-on-my-own-machine/"><span class="rn-meta">07 · CI/CD</span><span class="rn-title">Why “no status” is not a pass: CI and deploys on my own machine</span></a></li></ul></nav>
+  </div>
+</article>
+</main>
+<footer class="footer"><div class="wrap footer-grid">
+  <div>
+    <p class="footer-name">Philipp Heider</p>
+    <p class="footer-note">Engineering notes on software and AI systems in production.</p>
+  </div>
+  <nav class="footer-links" aria-label="Footer">
+    <a href="/#posts">Posts</a><a href="/about/">About</a>
+    <a href="https://www.linkedin.com/in/philipp-heider/" rel="noopener noreferrer">LinkedIn</a>
+    <a href="/about/#contact" data-mail="philipp-heider|outlook.com">Email</a>
+  </nav>
+  <p class="footer-small">© 2026 Philipp Heider. No cookies, no tracking, no requests to other servers.</p>
+</div></footer>
+</body>
+</html>

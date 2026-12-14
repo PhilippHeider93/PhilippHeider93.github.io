@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How to mark AI-generated text when the origin is unknown · Philipp Heider</title>
+<meta name="description" content="The EU AI Act asks for a machine-readable mark on AI-generated text. The difficult case is not &quot;AI&quot; or &quot;human&quot;. It is the document whose origin the system cannot prove.">
+<meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex, noai, noimageai">
+<meta name="googlebot" content="noindex, nofollow, noarchive, nosnippet, noimageindex, noai, noimageai">
+<meta name="bingbot" content="noindex, nofollow, noarchive, nosnippet, noimageindex, noai, noimageai">
+<meta name="tdm-reservation" content="1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/assets/fonts/Inter-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/Inter-Medium.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/site.css?v=0a7bc10b05">
+<script src="/assets/theme.js?v=f9d8fd24f3"></script>
+<script src="/assets/site.js?v=4a2a8e2cb0" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="header"><div class="wrap header-row">
+  <a class="logo" href="/"><span class="logo-mark" aria-hidden="true">PH</span><span class="logo-word">Philipp Heider</span></a>
+  <nav class="nav" aria-label="Main"><a class="nav-link" href="/#posts">Posts</a><a class="nav-link" href="/about/">About</a></nav>
+  <button class="theme-btn" type="button" data-theme-toggle aria-label="Use the dark theme"><svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg><svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+</div></header>
+<main id="main">
+<article class="post">
+  <header class="post-head"><div class="wrap narrow">
+    <a class="back" href="/#posts">All posts</a>
+    <p class="eyebrow"><span>15 / 17</span><span>Compliance</span></p>
+    <h1>How to mark AI-generated text when the origin is unknown</h1>
+    <p class="lead">The EU AI Act asks for a machine-readable mark on AI-generated text. The difficult case is not “AI” or “human”. It is the document whose origin the system cannot prove.</p>
+    <p class="byline"><strong>Philipp Heider</strong><time datetime="2026-12-14">2026-12-14</time><span>3 min read</span></p>
+    <section class="takeaways" aria-label="Key takeaways"><h2>Key takeaways</h2><ul><li>Use more than two values: generated, mixed, assisted, none and unknown.</li><li>Never write “none” for a document that the system cannot settle. Write “unknown”.</li><li>If the system cannot write the mark, it must say so: ship the file, and report that the mark is not there.</li></ul></section>
+  </div></header>
+  <div class="wrap narrow">
+    <div class="prose">
+<p>Article 50(2) of the EU AI Act asks providers of AI systems that generate text to mark the output in a machine-readable format. Each document that my platform exports now carries such a mark. The visible text does not change. The mark goes into the metadata of the file.</p>
+<h2 id="five-values-not-two">Five values, not two</h2>
+<p>A document is rarely “AI” or “human”. So the mark has five values:</p>
+<ul><li><strong>generated:</strong> AI wrote the content.</li><li><strong>mixed:</strong> some sections are AI text, some are not.</li><li><strong>assisted:</strong> AI helped with text that a person wrote, for example with a rephrase.</li><li><strong>none:</strong> the records show no AI use, and the system can prove it.</li><li><strong>unknown:</strong> the system cannot decide.</li></ul>
+<p>Article 50 exempts AI that only assists with standard editing. I still mark such text as “assisted”, so that the reader can decide.</p>
+<p><strong>The value that matters most is the last one.</strong> A section without a recorded origin, a read that failed or a document with no content is “unknown”, never “none”. “None” is a claim, and the system makes it only when its records support it (see <a href="/posts/unknown-is-not-zero/">why “unknown” is not zero</a>).</p>
+<h2 id="one-mark-each-file-format">One mark, each file format</h2>
+<p>The same values go into each export format, in the place that the format provides for them:</p>
+<ul><li><strong>Word:</strong> custom document properties. A long list of sections goes into a custom XML part, because a Word property holds only 255 characters.</li><li><strong>PDF:</strong> document information keys and an XMP packet with the IPTC “digital source type”, for example <code>trainedAlgorithmicMedia</code> when all content is AI-generated.</li><li><strong>Markdown:</strong> a front matter block at the top of the file.</li></ul>
+<h2 id="a-mark-that-fails-must-be-loud">A mark that fails must be loud</h2>
+<p>Sometimes the system cannot write the mark. Then the file still ships, because the user needs it, and the export response says that the mark is not in the file. A file that lacks its mark but looks marked would be the silent failure from <a href="/posts/ai-safeguard-fails-loud/">the first post</a>.</p>
+<h2 id="the-same-rule-for-the-human-statement">The same rule for the human statement</h2>
+<p>Many teams also add a sentence about AI use to the document. The same rule applies there. The statement says that a named person is responsible for the review of the document. It never says that a review took place, because the system holds no record of one.</p>
+<p>Sources: <a href="https://eur-lex.europa.eu/eli/reg/2024/1689/oj" rel="noopener noreferrer">Regulation (EU) 2024/1689 (AI Act), Article 50</a> · <a href="https://cv.iptc.org/newscodes/digitalsourcetype/" rel="noopener noreferrer">IPTC digital source type vocabulary</a>.</p>
+<p>This post describes an engineering approach. It is not legal advice.</p>
+    </div>
+    <aside class="author">
+      <p><strong>Philipp Heider</strong> improves processes with software and AI, and builds systems that hold up in production.
+      <a href="/about/">More about me</a>.</p>
+    </aside>
+    <nav class="read-next" aria-label="Read next"><h2>Read next</h2><ul><li><a href="/posts/unknown-is-not-zero/"><span class="rn-meta">06 · Data honesty</span><span class="rn-title">Why “unknown” is not zero</span></a></li><li><a href="/posts/audit-trail-reads/"><span class="rn-meta">16 · Compliance</span><span class="rn-title">Why reading the audit trail must never write to it</span></a></li></ul></nav>
+  </div>
+</article>
+</main>
+<footer class="footer"><div class="wrap footer-grid">
+  <div>
+    <p class="footer-name">Philipp Heider</p>
+    <p class="footer-note">Engineering notes on software and AI systems in production.</p>
+  </div>
+  <nav class="footer-links" aria-label="Footer">
+    <a href="/#posts">Posts</a><a href="/about/">About</a>
+    <a href="https://www.linkedin.com/in/philipp-heider/" rel="noopener noreferrer">LinkedIn</a>
+    <a href="/about/#contact" data-mail="philipp-heider|outlook.com">Email</a>
+  </nav>
+  <p class="footer-small">© 2026 Philipp Heider. No cookies, no tracking, no requests to other servers.</p>
+</div></footer>
+</body>
+</html>

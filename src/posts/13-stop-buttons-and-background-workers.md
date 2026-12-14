@@ -1,18 +1,18 @@
 ---
 title: Observations of Stop buttons and background workers
-rank: 6
+rank: 13
 area: operations
 date: 2026-12-14
 summary: A Stop button is easy in a demo and difficult in production. These are three lessons from the time when long AI jobs moved into separate worker processes.
 takeaways: An in-memory list of jobs only stops jobs in the same process. Send the stop signal through shared state. | The answer to Stop is "stop requested". Only the process that runs the job knows when it stopped. | Reset only work whose owner is gone. Use a lease with a heartbeat, not a sweep at startup. | Commit AI output as one unit. A stopped job must leave the document as it was.
-related: ai-safeguard-fails-loud, tenant-isolation
+related: ai-safeguard-fails-loud, rate-limits-and-retries
 ---
 
 A long AI task can run for minutes, for example the draft of a document section. The user must be able to stop it. In a demo, this is easy: the task and the button live in the same process.
 
 In production, the task runs in a worker process that takes jobs from a queue. The web request that started the task is gone. The Stop button sends a new request, and that request can arrive at a different process.
 
-This post describes three things that I learned when long jobs moved out of the web process. Each lesson came from a real error.
+This post covers three lessons from moving long jobs out of the web process. Each came from a real error.
 
 ## Lesson 1: a stop that only the web process knows stops nothing
 
@@ -25,7 +25,7 @@ The obvious repair does not work either. A map of abort controllers in memory li
 The fix has two parts:
 
 - The web process writes the stop request to a shared store that every process can read.
-- The worker reads that store between the steps of the job, and stops at the next safe point.
+- The worker reads that store between the steps of the job and stops at the next safe point.
 
 ```ts
 interface SharedStore {
@@ -51,7 +51,7 @@ async function runJob(store: SharedStore, jobId: string, steps: Step[]) {
 }
 ```
 
-Two details are important. First, the web process must answer "stop requested", not "stopped". Only the worker knows when the job ended, and it reports that through the job status. Second, the worker can still use a local abort controller for the model call that runs at that moment. In the worker, a local controller is correct, because the worker owns the call.
+Two details matter. First, the web process must answer "stop requested", not "stopped". Only the worker knows when the job ended, and it reports that through the job status. Second, the worker can still use a local abort controller for the model call that runs at that moment. In the worker, a local controller is correct, because the worker owns the call.
 
 !figure[stop-flow] Before: the stop request reaches a process that does not run the job. After: the request goes through shared state, and the worker that owns the job reads it.
 
@@ -73,10 +73,10 @@ The numbers in this example are illustrative, but the rule is not: reset only wo
 
 When a job stops in the middle, it has partial output. In a document editor, it looks like a good idea to save that text. The user sees what the model wrote before the stop. My first version did exactly that, and later I reversed it.
 
-In a regulated document, partial text is dangerous. A paragraph can end before the important qualification. For example, the text says "the effect was significant" and stops before "in one subgroup only". A reader cannot see that the paragraph is incomplete.
+In a document that people rely on, partial text is dangerous. A paragraph can end before the important qualification. For example, the text says "revenue grew" and stops before "outside the largest region". A reader cannot see that the paragraph is incomplete.
 
-So my rule is: AI output lands as one unit, after it is complete. A stopped or failed job leaves the section exactly as it was before. The user sees why the job ended and can start it again.
+So AI output now lands as one unit, after it is complete. A stopped or failed job leaves the section exactly as it was before. The user sees why the job ended and can start it again.
 
-## What this means in practice
+## What the button now relies on
 
-A Stop button makes a promise to the user and to the budget. In a system with more than one process, keep that promise with shared state, honest status words and clear ownership. Then the button does what it says, also on the day when the processes run on different machines.
+In my system, Stop now works through shared state, and each running job has a lease. The same design holds on the day when the processes run on different machines.

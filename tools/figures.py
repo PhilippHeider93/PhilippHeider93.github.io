@@ -184,10 +184,127 @@ def tenant_flow() -> Fig:
     return f
 
 
+def effort_range() -> Fig:
+    f = Fig('er', 720, 234, 'Output tokens per verdict for four effort settings: no setting mean 62, range 32 to 133; automatic 52, 32 to 102; '
+            'automatic with low effort 40, 37 to 44; automatic with medium effort 62, 35 to 115. All 24 calls of each setting were correct.')
+    x0, scale = 230, 470 / 140
+    f.text(0, 14, 'Output tokens per verdict \u00b7 24 calls per setting \u00b7 all correct', 't-small')
+    for t in (0, 40, 80, 120):
+        x = x0 + t * scale
+        f.raw(f'<line x1="{x:.1f}" y1="30" x2="{x:.1f}" y2="206" class="rule"/>')
+        f.text(round(x, 1), 226, str(t), 't-small', 'middle')
+    rows = [('No setting', 62, 32, 133), ('Automatic', 52, 32, 102), ('Automatic, low', 40, 37, 44), ('Automatic, medium', 62, 35, 115)]
+    for i, (label, mean, lo, hi) in enumerate(rows):
+        y = 52 + i * 46
+        best = label == 'Automatic, low'
+        f.text(0, y, label, 't-label')
+        f.text(0, y + 18, f'mean {mean} \u00b7 {lo} to {hi}', 't-small t-accent' if best else 't-small')
+        f.raw(f'<line x1="{x0 + lo * scale:.1f}" y1="{y - 5}" x2="{x0 + hi * scale:.1f}" y2="{y - 5}" '
+              f'class="{"ln-accent" if best else "ln"}" stroke-linecap="round"/>')
+        f.raw(f'<circle cx="{x0 + mean * scale:.1f}" cy="{y - 5}" r="5.5" class="{"dot-accent" if best else "dot-muted"}"/>')
+    return f
+
+
+def cache_layout() -> Fig:
+    f = Fig('cl', 720, 200, 'Two ways to order one request. Stable parts first: the cache reads everything up to the changing state. '
+            'Changing part first: the cache stops at the first message, and nothing is read.')
+    parts = [('System prompt', 130), ('Tools', 70), ('History 1', 84), ('History 2', 84), ('History 3', 84), ('State, budget', 118), ('New message', 106)]
+    def row(y: int, order: list, cached: int, title: str, note: str, note_cls: str) -> None:
+        f.text(0, y - (34 if cached else 16), title, 't-small')
+        x = 0
+        for n, (name, w) in enumerate(order):
+            cls = 'box-accent' if n < cached else ('box-dashed' if n == 0 else 'box-soft')
+            f.raw(f'<rect x="{x}" y="{y}" width="{w}" height="46" rx="6" class="{cls}"/>')
+            f.text(x + w / 2, y + 28, name, 't-small', 'middle')
+            x += w + 4
+        if cached:
+            end = sum(w + 4 for _, w in order[:cached]) - 4
+            f.raw(f'<path d="M0 {y - 8} V{y - 14} H{end} V{y - 8}" class="ln-accent"/>')
+        f.text(0 if not cached else 0, y + 68, note, note_cls)
+    row(44, parts, 5, 'Stable parts first', '', '')
+    f.text(0, 18 + 14, '', '')
+    f.text(250, 24, 'read from the cache', 't-small t-accent', 'middle')
+    f.text(612, 24, 'sent new', 't-small', 'middle')
+    changing_first = [parts[5], parts[0], parts[1], parts[2], parts[3], parts[4], parts[6]]
+    row(140, changing_first, 0, 'The part that changes first', 'the first message changed, so the cache reads nothing', 't-small')
+    return f
+
+
+def retry_layers() -> Fig:
+    f = Fig('rl', 720, 236, 'Before: my retry layer wrapped the library retries, and one call could send up to 12 requests. '
+            'After: one shared limit for each tenant, and only the library retries, as the server asks.')
+    for row, y in (('Before', 26), ('After', 146)):
+        f.text(0, y - 10, row, 't-small')
+        f.arrow(f'M150 {y + 34} H178')
+        f.arrow(f'M352 {y + 34} H380')
+        f.arrow(f'M544 {y + 34} H572', 'signal' if row == 'Before' else 'accent')
+    f.box(0, 26, 150, 68, 'box-soft', 'One call', ('from a job', 't-small'))
+    f.box(182, 26, 170, 68, 'box', 'My retry layer', ('tries again', 't-small'))
+    f.box(384, 26, 160, 68, 'box', 'Library retry', ('tries again', 't-small'))
+    f.box(576, 26, 144, 68, 'box-signal', 'Provider', ('up to 12 requests', 't-small t-signal'))
+    f.box(0, 146, 150, 68, 'box-soft', 'Tenant A', ('all its calls', 't-small'))
+    f.box(182, 146, 170, 68, 'box-accent', 'Shared limit', ('a few in flight', 't-accent'))
+    f.box(384, 146, 160, 68, 'box', 'Library retry', ('waits as asked', 't-small'))
+    f.box(576, 146, 144, 68, 'box-accent', 'Provider', ('less load', 't-accent'))
+    return f
+
+
+def factory() -> Fig:
+    f = Fig('sw', 720, 236, 'I decide and approve. A coordinator plans and assigns work to several lanes. Each change gets a blind review, '
+            'changes ship together in a release train, and nothing reaches production without my go.')
+    f.box(0, 16, 150, 68, 'box-accent', 'Me', ('decide, approve', 't-small'))
+    f.box(0, 140, 150, 76, 'box', 'Coordinator', ('plans, assigns,', 't-small'), ('collects', 't-small'))
+    f.arrow('M60 136 V88')
+    f.arrow('M90 88 V136', 'accent')
+    f.text(54, 116, 'questions', 't-small', 'end')
+    f.text(96, 116, 'decisions', 't-small t-accent')
+    for n, label in enumerate(('Lane 1', 'Lane 2', 'Lane n')):
+        y = 128 + n * 34
+        f.raw(f'<rect x="180" y="{y}" width="160" height="28" rx="6" class="box-soft"/>')
+        f.text(192, y + 19, f"{label} + handover", 't-small')
+    f.arrow('M150 178 H176')
+    f.arrow('M340 178 H366')
+    f.box(370, 140, 160, 76, 'box', 'Blind review', ('reads only', 't-small'), ('the change', 't-small'))
+    f.arrow('M530 178 H566')
+    f.box(570, 140, 150, 76, 'box', 'Release train', ('full suite,', 't-small'), ('one time', 't-small'))
+    f.box(570, 16, 150, 68, 'box-accent', 'Production', ('only with my go', 't-small t-accent'))
+    f.arrow('M645 136 V88', 'accent')
+    f.raw('<path d="M150 50 H566" class="ln-dashed"/>')
+    f.text(358, 44, 'go for each release', 't-small t-accent', 'middle')
+    return f
+
+
+def delivery() -> Fig:
+    f = Fig('dl', 720, 244, 'Check: a local runner tests each pull request merged with its target; the result is success, failure, error or no status, '
+            'and no status means not checked. Deploy: only the verified head of main, and done only when production reports it.')
+    f.text(0, 12, 'Check', 't-small')
+    f.box(0, 22, 124, 68, 'box-soft', 'Pull request', ('from a lane', 't-small'))
+    f.arrow('M124 56 H150')
+    f.box(154, 22, 164, 68, 'box', 'Local runner', ('merged with target', 't-small'))
+    f.arrow('M318 56 H340')
+    chips = [('success', 'box-accent', 't-small t-accent'), ('failure: the change', 'box', 't-small'),
+             ('error: the runner', 'box', 't-small'), ('no status: not checked', 'box-dashed', 't-small t-signal')]
+    for n, (label, cls, tcls) in enumerate(chips):
+        x, y = 344 + (n % 2) * 190, 22 + (n // 2) * 38
+        f.raw(f'<rect x="{x}" y="{y}" width="184" height="30" rx="6" class="{cls}"/>')
+        f.text(x + 10, y + 20, label, tcls)
+    f.text(0, 136, 'Deploy', 't-small')
+    f.box(0, 146, 124, 76, 'box-soft', 'Main branch', ('merge \u2260', 't-small'), ('deploy', 't-small'))
+    f.arrow('M124 184 H150')
+    f.box(154, 146, 164, 76, 'box', 'Deploy script', ('only the verified', 't-small'), ('head of main', 't-small'))
+    f.arrow('M318 184 H340', 'accent')
+    f.box(344, 146, 184, 76, 'box-accent', 'Production', ('reports the new ID,', 't-small t-accent'), ('uptime climbs', 't-small t-accent'))
+    f.arrow('M528 184 H550')
+    f.box(554, 146, 166, 76, 'box', 'Record', ('deploy recorded', 't-small'), ('on the code host', 't-small'))
+    return f
+
+
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     figures = {'fails-loud': fails_loud, 'unseen-data': unseen_data, 'unknown-states': unknown_states,
-               'number-readings': number_readings, 'coupling': coupling, 'stop-flow': stop_flow, 'tenant-flow': tenant_flow}
+               'number-readings': number_readings, 'coupling': coupling, 'stop-flow': stop_flow, 'tenant-flow': tenant_flow,
+               'effort-range': effort_range, 'cache-layout': cache_layout, 'retry-layers': retry_layers,
+               'factory': factory, 'delivery': delivery}
     for name, make in figures.items():
         (OUT / f'{name}.svg').write_text(make().svg(), encoding='utf-8')
     print(f'drew {len(figures)} figures into {OUT}')

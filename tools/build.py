@@ -49,11 +49,15 @@ NAMED_CRAWLERS = [
     'Googlebot', 'Bingbot', 'Applebot', 'DuckDuckBot', 'YandexBot', 'Baiduspider', 'Slurp', 'ia_archiver',
 ]
 
-NUMBER_WORDS = {3: 'Three', 4: 'Four', 5: 'Five', 6: 'Six', 7: 'Seven', 8: 'Eight', 9: 'Nine', 10: 'Ten'}
+NUMBER_WORDS = {3: 'Three', 4: 'Four', 5: 'Five', 6: 'Six', 7: 'Seven', 8: 'Eight', 9: 'Nine', 10: 'Ten',
+                11: 'Eleven', 12: 'Twelve', 13: 'Thirteen', 14: 'Fourteen', 15: 'Fifteen', 16: 'Sixteen',
+                17: 'Seventeen', 18: 'Eighteen', 19: 'Nineteen', 20: 'Twenty'}
 
 AREA_LABELS = {
     'ai': 'AI reliability', 'evals': 'Evaluation', 'honesty': 'Data honesty', 'numbers': 'Text processing',
     'architecture': 'Architecture', 'operations': 'Operations', 'security': 'Security',
+    'models': 'Model behaviour', 'cost': 'Cost', 'compliance': 'Compliance',
+    'factory': 'Engineering process', 'testing': 'Testing', 'delivery': 'CI/CD', 'harness': 'Harness engineering',
 }
 
 
@@ -383,45 +387,12 @@ def post_page(p: dict, by_slug: dict, total: int) -> str:
 {p['html']}
     </div>
     <aside class="author">
-      <p><strong>{SITE_NAME}</strong> designs, builds and operates software and AI systems for regulated documents.
+      <p><strong>{SITE_NAME}</strong> improves processes with software and AI, and builds systems that hold up in production.
       <a href="/about/">More about me</a>.</p>
     </aside>
     {read_next}
   </div>
 </article>'''
-
-
-# ── the brand field: ruled hairlines, lifted as in a ridgeline chart ────────
-
-def field_svg(w: int = 1600, h: int = 640, lines: int = 30) -> str:
-    """A calm static picture after the Simplura field: lines at an even spacing, lifted by a smooth field.
-    Each line is a filled band, drawn top to bottom, so a lifted line hides the lines behind it."""
-    bumps = [(0.74, 0.46, 0.13, 92.0), (0.58, 0.74, 0.09, 54.0), (0.90, 0.70, 0.08, 44.0), (0.40, 0.30, 0.10, 24.0)]
-    gap = h / (lines + 2)
-    steps = 96
-    bands = []
-    for i in range(lines):
-        y0 = gap * (i + 2)
-        pts = []
-        top = 0.0
-        for k in range(steps + 1):
-            x = -12 + (w + 24) * k / steps
-            lift = 0.0
-            for cx, cy, s, a in bumps:
-                dx = (x / w - cx) / s
-                dy = (y0 / h - cy) / (s * 2.6)
-                lift += a * math.exp(-(dx * dx + dy * dy))
-            top = max(top, lift)
-            pts.append(f'{x:.1f} {y0 - lift:.1f}')
-        alpha = 0.16 + min(0.55, top / 120)
-        d = 'M' + ' L'.join(pts) + f' L{w + 12} {h + 20} L-12 {h + 20}Z'
-        bands.append(f'<path d="{d}" stroke-opacity="{alpha:.2f}"/>')
-    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" preserveAspectRatio="xMaxYMid slice">'
-            '<defs><radialGradient id="g" gradientUnits="userSpaceOnUse" cx="1150" cy="260" r="1100">'
-            '<stop offset="0" stop-color="#124344"/><stop offset=".55" stop-color="#0d2e2f"/><stop offset="1" stop-color="#0b2526"/>'
-            '</radialGradient></defs>'
-            f'<rect width="{w}" height="{h}" fill="url(#g)"/>'
-            '<g fill="url(#g)" stroke="#7fd0c6" stroke-width="1.1" stroke-linejoin="round">' + ''.join(bands) + '</g></svg>')
 
 
 FAVICON = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#0f5d5e"/>'
@@ -462,13 +433,15 @@ def main() -> None:
     shutil.copytree(SRC / 'assets', OUT / 'assets')
     write('.nojekyll', '')
     write('favicon.svg', FAVICON + '\n')
-    write('assets/field.svg', field_svg() + '\n')
     write('robots.txt', robots_txt())
     write('ai.txt', AI_TXT)
     write('.well-known/tdmrep.json', TDMREP)
 
     rows = '\n'.join(post_row(p) for p in posts)
-    home = (SRC / 'pages' / 'home.html').read_text(encoding='utf-8').replace('{{POSTS}}', rows).replace('{{COUNT_WORD}}', NUMBER_WORDS.get(len(posts), str(len(posts))))
+    def portrait(name: str) -> str:
+        return html.escape((SRC / 'pages' / name).read_text(encoding='utf-8').rstrip('\n'), quote=False)
+
+    home = (SRC / 'pages' / 'home.html').read_text(encoding='utf-8').replace('{{POSTS}}', rows).replace('{{PORTRAIT}}', portrait('portrait.txt')).replace('{{PORTRAIT_DARK}}', portrait('portrait-dark.txt')).replace('{{COUNT_WORD}}', NUMBER_WORDS.get(len(posts), str(len(posts))))
     write('index.html', page(SITE_NAME, SITE_TAGLINE + '.', home, current='posts'))
 
     about = (SRC / 'pages' / 'about.html').read_text(encoding='utf-8')
@@ -479,7 +452,7 @@ def main() -> None:
         write(f'posts/{p["slug"]}/index.html', page(p['title'], p['summary'], post_page(p, by_slug, len(posts))))
 
     notfound = ('<section class="section"><div class="wrap narrow notfound"><p class="eyebrow"><span>404</span></p>'
-                '<h1>This page does not exist.</h1><p class="lead">The address can be old, or it can contain a typing error.</p>'
+                '<h1>This page does not exist</h1><p class="lead">The address can be old, or it can contain a typing error.</p>'
                 '<p><a class="btn" href="/">Go to the start page</a></p></div></section>')
     write('404.html', page('Page not found', 'This page does not exist.', notfound))
 

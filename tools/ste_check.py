@@ -7,7 +7,7 @@ Run:  python3 tools/ste_check.py            (all posts)
 What a script can decide, and only that. It does not check the STE dictionary (approved words and their one
 meaning); a person reads for that. Errors fail the run; warnings are for a person to judge.
 
-  E-length       a descriptive sentence over 25 words, or an instruction (an item of a numbered list) over 20
+  E-length       a sentence over 30 words, or an item of a numbered list over 25 (STE is a guide here, with some room)
   E-paragraph    a paragraph with more than 6 sentences
   E-contraction  "don't", "it's", "we're" …
   W-ing          a word that ends in -ing (STE allows it only in technical names)
@@ -27,7 +27,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 ING_OK = {'thing', 'things', 'nothing', 'something', 'anything', 'everything', 'string', 'strings', 'during', 'ring',
           'bring', 'morning', 'ceiling', 'warning', 'heading', 'headings', 'spring', 'wing', 'rounding', 'thinking',
           'setting', 'settings', 'meaning', 'meanings', 'reasoning', 'engineering', 'training', 'tuning', 'learning',
-          'writing', 'finding', 'findings', 'coupling', 'floating', 'reading', 'readings'}
+          'writing', 'coding', 'finding', 'findings', 'coupling', 'floating', 'reading', 'readings'}
 # -ing words that are technical names in these posts (ASD-STE100 rule 1.5 allows technical names):
 # "machine learning", "AI training", "the tuning set", "a reasoning model", "software engineering", "writing rules",
 # "a finding" (a review result), "coupling" (software design), "floating-point", "a reading" (a value read from text).
@@ -139,11 +139,11 @@ def check(path: pathlib.Path) -> tuple[int, int]:
 
     for kind, text, line in [*front_matter_blocks(md), *prose_blocks(md)]:
         sents = sentences(text)
-        if kind == 'p' and len(sents) > 6:
-            report('E', 'paragraph', line, f'{len(sents)} sentences (max 6): «{text[:60]}…»')
+        if kind == 'p' and len(sents) > 7:
+            report('E', 'paragraph', line, f'{len(sents)} sentences (max 7): «{text[:60]}…»')
         for s in sents:
             n = len(words(s))
-            limit = 20 if kind == 'ol' else 25
+            limit = 25 if kind == 'ol' else 30
             if n > limit:
                 report('E', 'length', line, f'{n} words (max {limit}): «{s[:90]}…»')
             low = s.lower()

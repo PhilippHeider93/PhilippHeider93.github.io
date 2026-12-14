@@ -1,22 +1,24 @@
 <div class="wrap">
   <section class="hero" aria-labelledby="hero-title">
-    <div class="hero-inner">
-      <p class="eyebrow"><span>Engineering notes</span><span>AI systems in production</span></p>
+    <div class="hero-text">
+      <p class="eyebrow"><span>Process improvement</span><span>Software and AI engineering</span></p>
       <h1 id="hero-title">Philipp Heider</h1>
-      <p class="hero-lead">I design, build and operate software and AI systems for regulated documents. In this work, each statement must agree with its source, and each check must be honest about what it did not check.</p>
-      <p class="hero-lead">These notes show the engineering decisions behind that work: the problem, the mistake that taught me, and the rule that I use now.</p>
+      <p class="hero-lead">I make processes faster and more reliable with software and AI, and I plan, test and operate each system so that it holds up in production.</p>
+      <p class="hero-meta">My background is the pharmaceutical industry, in medical and market access. I study Business and IT in the Executive MBA of TUM and the University of St.&nbsp;Gallen.</p>
       <div class="hero-actions">
-        <a class="btn btn--on-deep" href="#posts">Read the posts</a>
-        <a class="btn btn--on-deep btn--ghost" href="/about/">About me</a>
+        <a class="btn" href="#posts">Read the posts</a>
+        <a class="btn btn--ghost" href="/about/">About me</a>
       </div>
     </div>
+    <pre class="hero-portrait hero-portrait--light" role="img" aria-label="Portrait of Philipp Heider, drawn with text characters">{{PORTRAIT}}</pre>
+    <pre class="hero-portrait hero-portrait--dark" role="img" aria-label="Portrait of Philipp Heider, drawn with text characters">{{PORTRAIT_DARK}}</pre>
   </section>
 </div>
 <section class="section" id="posts" aria-labelledby="posts-title">
   <div class="wrap">
     <div class="list-head">
       <h2 id="posts-title">{{COUNT_WORD}} lessons from production</h2>
-      <p>Each post looks at one problem from a different side. The order is by impact: the first post is the lesson that changed my systems most.</p>
+      <p>Each post covers one problem from production, from AI reliability, testing and delivery to security and compliance. The order is by impact, with the most important lesson first.</p>
     </div>
     <ol class="posts">
 {{POSTS}}

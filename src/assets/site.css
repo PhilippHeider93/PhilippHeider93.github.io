@@ -75,13 +75,11 @@ img, svg { max-width: 100%; }
 /* buttons: square-ish, filled accent-strong or a hairline outline */
 .btn { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 10px 18px; border-radius: var(--radius-md);
   font: 500 15px/1.2 var(--font-text); text-decoration: none; background: var(--accent-strong); color: var(--on-accent); border: 1px solid transparent;
-  transition: background-color 200ms var(--ease-out), border-color 200ms var(--ease-out), translate 200ms var(--ease-out); }
-.btn:hover { text-decoration: none; translate: 0 -1px; }
+  transition: background-color 200ms var(--ease-out), border-color 200ms var(--ease-out); }
+.btn:hover { text-decoration: none; background: color-mix(in srgb, var(--accent-strong) 86%, var(--ink)); }
+.btn:active { transform: scale(.98); }
 .btn--ghost { background: transparent; color: var(--ink); border-color: var(--line-strong); }
-.btn--ghost:hover { border-color: var(--accent-strong); background: var(--accent-tint); }
-.btn--on-deep { background: var(--deep-ink); color: var(--deep); }
-.btn--on-deep.btn--ghost { background: transparent; color: var(--deep-ink); border-color: rgba(241, 247, 246, .38); }
-.btn--on-deep.btn--ghost:hover { background: rgba(241, 247, 246, .08); border-color: var(--deep-ink); }
+.btn.btn--ghost:hover { border-color: var(--accent-strong); background: var(--accent-tint); }
 
 /* ── header ── */
 .header { position: sticky; top: 0; z-index: 20; background: rgba(252, 252, 252, .9); border-bottom: 1px solid var(--line);
@@ -91,37 +89,38 @@ img, svg { max-width: 100%; }
 .logo { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; color: var(--ink); min-height: 44px; }
 .logo:hover { text-decoration: none; }
 .logo-mark { display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: var(--radius-md); background: var(--accent-strong); color: var(--on-accent);
-  font: 500 13px/1 var(--font-text); letter-spacing: -0.02em; transition: rotate 420ms cubic-bezier(.165, .84, .44, 1); }
-.logo:hover .logo-mark { rotate: -8deg; }
+  font: 500 13px/1 var(--font-text); letter-spacing: -0.02em; }
 .logo-word { font-weight: 500; font-size: 19px; letter-spacing: -0.02em; }
 .nav { display: flex; gap: 28px; margin-left: auto; }
 .nav-link { position: relative; font-size: 15px; font-weight: 500; color: var(--ink-body); text-decoration: none; padding: 10px 0;
   background: linear-gradient(var(--accent), var(--accent)) left calc(100% - 4px) / 0% 2px no-repeat; transition: background-size 380ms cubic-bezier(.165, .84, .44, 1), color 200ms; }
 .nav-link[aria-current="page"], .nav-link:hover { color: var(--ink); background-size: 100% 2px; text-decoration: none; }
 .theme-btn { display: inline-grid; place-items: center; width: 40px; height: 40px; flex: none; padding: 0; cursor: pointer; color: var(--ink);
-  background: transparent; border: 1px solid var(--line); border-radius: var(--radius-md); transition: border-color 200ms, background-color 200ms, rotate 420ms cubic-bezier(.165, .84, .44, 1); }
+  background: transparent; border: 1px solid var(--line); border-radius: var(--radius-md); transition: border-color 200ms, background-color 200ms; }
 .theme-btn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 .theme-btn .i-sun, :root[data-theme="dark"] .theme-btn .i-moon { display: none; }
 :root[data-theme="dark"] .theme-btn .i-sun { display: block; }
-.theme-btn:hover { border-color: var(--accent-strong); background: var(--accent-tint); rotate: -18deg; }
+.theme-btn:hover { border-color: var(--accent-strong); background: var(--accent-tint); }
 @media (max-width: 560px) { .logo-word { font-size: 17px; } .nav { gap: 18px; } .header-row { gap: 14px; } }
 @media (max-width: 400px) { .logo-word { display: none; } }
 
-/* ── home: the hero panel with the brand field ── */
-.hero { margin-top: 24px; border-radius: var(--radius-panel); overflow: hidden; position: relative; isolation: isolate; color: var(--deep-ink);
-  background: var(--deep) url("field.svg") right center / cover no-repeat; }
-.hero::before { content: ""; position: absolute; inset: 0; z-index: -1;
-  background: linear-gradient(90deg, rgba(11, 37, 38, .96) 0%, rgba(11, 37, 38, .88) 38%, rgba(11, 37, 38, .2) 72%, rgba(11, 37, 38, 0) 100%); }
-.hero-inner { padding: clamp(48px, 7vw, 96px) clamp(24px, 5vw, 72px); max-width: 760px; }
-.hero .eyebrow { color: var(--deep-muted); }
-.hero .eyebrow span + span::before { background: var(--deep-accent); }
-.hero h1 { color: var(--deep-ink); font-size: var(--t-hero); line-height: 1.04; letter-spacing: -0.03em; margin-top: 20px; }
-.hero-lead { font-size: clamp(1.125rem, 1.02rem + .4vw, 1.3rem); line-height: 1.55; color: var(--deep-ink); margin-top: 24px; max-width: 34em; }
-.hero-lead + .hero-lead { color: var(--deep-muted); margin-top: 14px; font-size: 1.0625rem; }
-.hero-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 36px; }
-@media (max-width: 720px) {
-  .hero { background-position: 70% center; }
-  .hero::before { background: linear-gradient(180deg, rgba(11, 37, 38, .78) 0%, rgba(11, 37, 38, .94) 100%); }
+/* ── home: the hero, text on the left and the ASCII portrait as its one visual ── */
+.hero { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 32px 64px; align-items: center;
+  padding-block: 72px 80px; border-bottom: 1px solid var(--line); }
+.hero h1 { font-size: var(--t-hero); line-height: 1.04; letter-spacing: -0.03em; margin-top: 20px; }
+.hero-lead { font-size: clamp(1.125rem, 1.02rem + .4vw, 1.3rem); line-height: 1.55; color: var(--ink); margin-top: 24px; max-width: 32em; }
+.hero-meta { margin-top: 16px; max-width: 36em; color: var(--ink-muted); font-size: 16px; }
+.hero-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 32px; }
+.hero-portrait { margin: 0 24px 0 0; font: 8.4px/1 var(--font-mono); letter-spacing: 0; color: var(--ink-body); white-space: pre; user-select: none; }
+.hero-portrait--dark, :root[data-theme="dark"] .hero-portrait--light { display: none; }
+:root[data-theme="dark"] .hero-portrait--dark { display: block; color: var(--ink-body); }
+@media (max-width: 860px) {
+  .hero { grid-template-columns: 1fr; padding-block: 48px 56px; }
+  .hero-portrait { font-size: 5.6px; justify-self: start; margin: 0; }
+}
+@media (max-width: 480px) {
+  .eyebrow { flex-direction: column; gap: 4px; }
+  .eyebrow span + span::before { display: none; }
 }
 
 /* ── home: post list, text first, rows between hairlines ── */

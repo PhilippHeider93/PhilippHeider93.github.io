@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Why &quot;no status&quot; is not a pass: CI and deploys on my own machine · Philipp Heider</title>
+<meta name="description" content="My CI runs on a runner on my own machine, and a deploy goes out only for a commit that it verified. The rule that matters most covers the result that is easiest to overlook: no result at all.">
+<meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex, noai, noimageai">
+<meta name="googlebot" content="noindex, nofollow, noarchive, nosnippet, noimageindex, noai, noimageai">
+<meta name="bingbot" content="noindex, nofollow, noarchive, nosnippet, noimageindex, noai, noimageai">
+<meta name="tdm-reservation" content="1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/assets/fonts/Inter-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/Inter-Medium.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/site.css?v=0a7bc10b05">
+<script src="/assets/theme.js?v=f9d8fd24f3"></script>
+<script src="/assets/site.js?v=4a2a8e2cb0" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="header"><div class="wrap header-row">
+  <a class="logo" href="/"><span class="logo-mark" aria-hidden="true">PH</span><span class="logo-word">Philipp Heider</span></a>
+  <nav class="nav" aria-label="Main"><a class="nav-link" href="/#posts">Posts</a><a class="nav-link" href="/about/">About</a></nav>
+  <button class="theme-btn" type="button" data-theme-toggle aria-label="Use the dark theme"><svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg><svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+</div></header>
+<main id="main">
+<article class="post">
+  <header class="post-head"><div class="wrap narrow">
+    <a class="back" href="/#posts">All posts</a>
+    <p class="eyebrow"><span>07 / 17</span><span>CI/CD</span></p>
+    <h1>Why “no status” is not a pass: CI and deploys on my own machine</h1>
+    <p class="lead">My CI runs on a runner on my own machine, and a deploy goes out only for a commit that it verified. The rule that matters most covers the result that is easiest to overlook: no result at all.</p>
+    <p class="byline"><strong>Philipp Heider</strong><time datetime="2026-12-14">2026-12-14</time><span>3 min read</span></p>
+    <section class="takeaways" aria-label="Key takeaways"><h2>Key takeaways</h2><ul><li>A check has four outcomes: success, failure (the change), error (the runner) and no status. No status means “not checked”, never “passed”.</li><li>Merge does not deploy. A deploy goes out only for the exact commit that CI verified.</li><li>A deploy is done when the running system reports the new commit with an uptime that climbs, not when the deploy hook answers.</li><li>A shared machine needs one lock that every run asks. If the lock cannot be read, the machine counts as busy.</li></ul></section>
+  </div></header>
+  <div class="wrap narrow">
+    <div class="prose">
+<p>In autumn 2026, I moved the CI of my platform from a hosted service to a runner on my own machine. The runner takes a pull request and merges it into its target branch. Then it runs the test suites and writes the result back to the code host as a commit status.</p>
+<p>This post covers the rules that make such a set-up safe. Most of them are about results that are easy to misread.</p>
+<h2 id="four-outcomes-of-a-check">Four outcomes of a check</h2>
+<p>A check can end in four ways:</p>
+<ul><li><strong>success:</strong> the change passed.</li><li><strong>failure:</strong> the change broke something. Fix the change.</li><li><strong>error:</strong> the runner itself had a problem. Fix the runner, not the change.</li><li><strong>no status:</strong> nothing ran.</li></ul>
+<p><strong>No status means “not checked”. It is never a pass.</strong> This matters because some cases produce no status by design. For example, my runner does not run draft pull requests, and it writes “not run” for them. A reviewer who sees no red mark and merges may be merging untested code.</p>
+<h2 id="one-shared-machine-one-lock">One shared machine, one lock</h2>
+<p>All runs share one machine, so every run, every poll and every manual push asks one lock first. If the lock file cannot be read, the machine counts as busy. A lock that fails open lets two heavy runs start at the same time, and both give unreliable results.</p>
+<h2 id="merge-does-not-deploy">Merge does not deploy</h2>
+<p>A merge changes the main branch. It does not change production. A separate script fires the deploy, and it refuses unless two things are true:</p>
+<ol><li>The commit is the current head of the main branch on the code host.</li><li>CI verified exactly this commit as deployable.</li></ol>
+<p>The script also writes the commit ID into the environment of the deployment. Once, I did this step by hand and forgot it. The new release ran but reported the old ID, so nobody could prove which code ran.</p>
+<h2 id="a-deploy-is-done-when-production-says-so">A deploy is done when production says so</h2>
+<p>The deploy hook answers “200 OK”, which means only “queued”. The build can still fail, or the new container can restart in a loop.</p>
+<p>So a deploy is done only when the health endpoint of production reports the new commit ID, with an uptime that climbs. A container in a restart loop shows the new ID too, but its uptime starts at zero again and again. Each verified deploy is then recorded on the code host against the verified commit. Nothing new merges until the restart is verified.</p>
+<figure class="fig"><div class="fig-frame"><svg viewBox="0 0 720 244" role="img" aria-labelledby="dl-t"><title id="dl-t">Check: a local runner tests each pull request merged with its target; the result is success, failure, error or no status, and no status means not checked. Deploy: only the verified head of main, and done only when production reports it.</title><defs><marker id="dl-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 1 9 5 0 9z" class="arrow"/></marker><marker id="dl-aa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 1 9 5 0 9z" class="arrow-accent"/></marker><marker id="dl-as" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 1 9 5 0 9z" class="arrow-signal"/></marker></defs><text x="0" y="12" class="t-small">Check</text><rect x="0" y="22" width="124" height="68" rx="8" class="box-soft"/><text x="16" y="48" class="t-label">Pull request</text><text x="16" y="70" class="t-small">from a lane</text><path d="M124 56 H150" class="ln" marker-end="url(#dl-a)"/><rect x="154" y="22" width="164" height="68" rx="8" class="box"/><text x="170" y="48" class="t-label">Local runner</text><text x="170" y="70" class="t-small">merged with target</text><path d="M318 56 H340" class="ln" marker-end="url(#dl-a)"/><rect x="344" y="22" width="184" height="30" rx="6" class="box-accent"/><text x="354" y="42" class="t-small t-accent">success</text><rect x="534" y="22" width="184" height="30" rx="6" class="box"/><text x="544" y="42" class="t-small">failure: the change</text><rect x="344" y="60" width="184" height="30" rx="6" class="box"/><text x="354" y="80" class="t-small">error: the runner</text><rect x="534" y="60" width="184" height="30" rx="6" class="box-dashed"/><text x="544" y="80" class="t-small t-signal">no status: not checked</text><text x="0" y="136" class="t-small">Deploy</text><rect x="0" y="146" width="124" height="76" rx="8" class="box-soft"/><text x="16" y="172" class="t-label">Main branch</text><text x="16" y="194" class="t-small">merge ≠</text><text x="16" y="213" class="t-small">deploy</text><path d="M124 184 H150" class="ln" marker-end="url(#dl-a)"/><rect x="154" y="146" width="164" height="76" rx="8" class="box"/><text x="170" y="172" class="t-label">Deploy script</text><text x="170" y="194" class="t-small">only the verified</text><text x="170" y="213" class="t-small">head of main</text><path d="M318 184 H340" class="ln-accent" marker-end="url(#dl-aa)"/><rect x="344" y="146" width="184" height="76" rx="8" class="box-accent"/><text x="360" y="172" class="t-label">Production</text><text x="360" y="194" class="t-small t-accent">reports the new ID,</text><text x="360" y="213" class="t-small t-accent">uptime climbs</text><path d="M528 184 H550" class="ln" marker-end="url(#dl-a)"/><rect x="554" y="146" width="166" height="76" rx="8" class="box"/><text x="570" y="172" class="t-label">Record</text><text x="570" y="194" class="t-small">deploy recorded</text><text x="570" y="213" class="t-small">on the code host</text></svg></div><figcaption><b>Figure 1.</b> From pull request to production: each gate checks one thing, and “no status” stops the line like a failure.</figcaption></figure>
+<h2 id="two-rules-that-protect-the-signal">Two rules that protect the signal</h2>
+<ul><li><strong>Never rerun a run to get green.</strong> If a run fails, name the cause first. A rerun that passes hides a flaky test or a race.</li><li><strong>Tests run offline.</strong> A test that needs the network fails for reasons that have nothing to do with the change.</li></ul>
+<h2 id="a-chain-of-checkable-claims">A chain of checkable claims</h2>
+<p>A pipeline is a chain of claims: “this change passed”, “this commit is deployable”, “this code runs in production”. I make each claim checkable and treat a missing answer as a “no”. The riskiest result in my CI is a missing result that somebody reads as green.</p>
+    </div>
+    <aside class="author">
+      <p><strong>Philipp Heider</strong> improves processes with software and AI, and builds systems that hold up in production.
+      <a href="/about/">More about me</a>.</p>
+    </aside>
+    <nav class="read-next" aria-label="Read next"><h2>Read next</h2><ul><li><a href="/posts/test-that-can-fail/"><span class="rn-meta">04 · Testing</span><span class="rn-title">How to ensure a test can fail</span></a></li><li><a href="/posts/ai-software-factory/"><span class="rn-meta">03 · Engineering process</span><span class="rn-title">How I run a software factory of AI coding agents</span></a></li></ul></nav>
+  </div>
+</article>
+</main>
+<footer class="footer"><div class="wrap footer-grid">
+  <div>
+    <p class="footer-name">Philipp Heider</p>
+    <p class="footer-note">Engineering notes on software and AI systems in production.</p>
+  </div>
+  <nav class="footer-links" aria-label="Footer">
+    <a href="/#posts">Posts</a><a href="/about/">About</a>
+    <a href="https://www.linkedin.com/in/philipp-heider/" rel="noopener noreferrer">LinkedIn</a>
+    <a href="/about/#contact" data-mail="philipp-heider|outlook.com">Email</a>
+  </nav>
+  <p class="footer-small">© 2026 Philipp Heider. No cookies, no tracking, no requests to other servers.</p>
+</div></footer>
+</body>
+</html>

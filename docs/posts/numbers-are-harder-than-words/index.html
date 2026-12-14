@@ -15,7 +15,7 @@
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="/assets/fonts/Inter-Regular.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/Inter-Medium.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/site.css?v=932b72fa87">
+<link rel="stylesheet" href="/assets/site.css?v=0a7bc10b05">
 <script src="/assets/theme.js?v=f9d8fd24f3"></script>
 <script src="/assets/site.js?v=4a2a8e2cb0" defer></script>
 </head>
@@ -30,7 +30,7 @@
 <article class="post">
   <header class="post-head"><div class="wrap narrow">
     <a class="back" href="/#posts">All posts</a>
-    <p class="eyebrow"><span>04 / 07</span><span>Text processing</span></p>
+    <p class="eyebrow"><span>09 / 17</span><span>Text processing</span></p>
     <h1>Why numbers are harder than words</h1>
     <p class="lead">An AI model can paraphrase a sentence and keep its meaning. A number has no paraphrase. These are my lessons about numbers in real documents, in more than one language.</p>
     <p class="byline"><strong>Philipp Heider</strong><time datetime="2026-12-14">2026-12-14</time><span>4 min read</span></p>
@@ -38,17 +38,18 @@
   </div></header>
   <div class="wrap narrow">
     <div class="prose">
-<p>Many claims in a regulated document contain a number: a dose, a rate, a sample size, a confidence interval. To check such a claim against its source, software must read the number in both texts. Then it must decide if the two numbers are the same.</p>
-<p>This sounds like the easiest part of the job. In my experience, it is one of the most difficult parts. Words have synonyms, and a model can judge if two sentences mean the same. A number has no synonym: it is correct or it is wrong. But the same number can look different on each page.</p>
+<p>Many claims in a regulated document contain a number: an amount, a dose, a rate, a count, an interval. To check such a claim against its source, software must read the number in both texts. Then it must decide if the two numbers are the same.</p>
+<p>This sounds like the easiest part of the job. In my experience, it is one of the hardest. Words have synonyms, and a model can judge whether two sentences mean the same. A number has no synonym: it is correct or wrong. Yet the same number can look different on each page.</p>
+<p>Banks know this from payment files: <code>1.250,00</code> and <code>1,250.00</code> are the same amount, but <code>1,250</code> alone is not clear.</p>
 <h2 id="one-value-many-forms">One value, many forms</h2>
 <p>The table shows written forms that I found in real documents.</p>
-<div class="table-wrap"><table><thead><tr><th scope="col">Written form</th><th scope="col">Possible values</th><th scope="col">Why</th></tr></thead><tbody><tr><td><code>1,250</code></td><td>1250 or 1.25</td><td>English groups thousands with a comma. German uses the comma as the decimal mark.</td></tr><tr><td><code>1.250</code></td><td>1.25 or 1250</td><td>The same conflict, in the other direction.</td></tr><tr><td><code>1'250</code></td><td>1250</td><td>Swiss style: the apostrophe groups thousands.</td></tr><tr><td><code>1 250</code></td><td>1250</td><td>A thin space groups thousands in many style guides.</td></tr><tr><td><code>0·55</code></td><td>0.55</td><td>Some medical journals use a middle dot as the decimal mark.</td></tr><tr><td><code>5–10</code></td><td>5 to 10</td><td>An en dash makes a range.</td></tr><tr><td><code>−1.7</code></td><td>minus 1.7</td><td>A true minus sign, which looks almost like a dash.</td></tr><tr><td><code>1 Billion</code></td><td>10¹² or 10⁹</td><td>In German, a Billion is 10¹². In English, a billion is 10⁹.</td></tr></tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th scope="col">Written form</th><th scope="col">Possible values</th><th scope="col">Why</th></tr></thead><tbody><tr><td><code>1,250</code></td><td>1250 or 1.25</td><td>English groups thousands with a comma. German uses the comma as the decimal mark.</td></tr><tr><td><code>1.250</code></td><td>1.25 or 1250</td><td>The same conflict, in the other direction.</td></tr><tr><td><code>1'250</code></td><td>1250</td><td>Swiss style: the apostrophe groups thousands.</td></tr><tr><td><code>1 250</code></td><td>1250</td><td>A thin space groups thousands in many style guides.</td></tr><tr><td><code>0·55</code></td><td>0.55</td><td>Some publishers use a middle dot as the decimal mark.</td></tr><tr><td><code>5–10</code></td><td>5 to 10</td><td>An en dash makes a range.</td></tr><tr><td><code>−1.7</code></td><td>minus 1.7</td><td>A true minus sign, which looks almost like a dash.</td></tr><tr><td><code>1 Billion</code></td><td>10¹² or 10⁹</td><td>In German, a Billion is 10¹². In English, a billion is 10⁹.</td></tr></tbody></table></div>
 <h2 id="three-observations">Three observations</h2>
 <h3 id="the-document-language-is-not-enough">The document language is not enough</h3>
-<p>The first idea is easy: find the language of the document, then choose the decimal mark. This idea fails often. A German report quotes an English study. A table comes from a spreadsheet export with a different locale. A Swiss author writes in English and groups thousands with an apostrophe.</p>
+<p>The first idea is to detect the language of the document and then choose the decimal mark. This fails often. A German report quotes an English source. A table comes from a spreadsheet export with a different locale. A Swiss author writes in English and groups thousands with an apostrophe.</p>
 <h3 id="some-forms-have-no-correct-reading">Some forms have no correct reading</h3>
 <p>Without more context, <code>1,250</code> has two readings. No rule can decide between them. <strong>A tool that guesses will be wrong in some documents, and it will be wrong without a signal.</strong> That is the worst type of error in a check (see <a href="/posts/ai-safeguard-fails-loud/">the first post</a>).</p>
-<p>So I treat “ambiguous” as a valid result. An ambiguous number does not confirm a claim, and it does not contradict a claim. It tells a person to look. I call this rule <em>honest ambiguity</em>.</p>
+<p>So I treat “ambiguous” as a valid result. An ambiguous number neither confirms nor contradicts a claim. It tells a person to look. I call this rule <em>honest ambiguity</em>.</p>
 <figure class="code"><div class="code-head"><span class="code-lang">TypeScript</span><button class="code-copy" type="button" hidden>Copy</button></div><pre><code><span class="t-kw">type</span> <span class="t-type">ParsedNumber</span> =
   | { kind: <span class="t-string">'exact'</span>; value: <span class="t-type">number</span> }
   | { kind: <span class="t-string">'ambiguous'</span>; readings: { value: <span class="t-type">number</span>; because: <span class="t-type">string</span> }[] };
@@ -67,16 +68,16 @@
     ],
   };
 }</code></pre></figure>
-<p>This function does not decide. It reports both readings. A later step can use context. For example, if the same table writes <code>0,5</code> in another cell, the comma is a decimal mark in that table. When no context decides, the result stays ambiguous.</p>
-<p>The cost of this rule is more “please look” signals for the reviewer. In my experience, reviewers accept this cost when the signal says exactly why it appears.</p>
+<p>This function does not decide. It reports both readings, and a later step can use context. For example, if the same table writes <code>0,5</code> in another cell, the comma is a decimal mark in that table. When no context decides, the result stays ambiguous.</p>
+<p>The cost is more “please look” signals for the reviewer. In my experience, reviewers accept this when the signal says exactly why it appears.</p>
 <h3 id="small-characters-change-the-meaning">Small characters change the meaning</h3>
 <p>A hyphen, an en dash and a minus sign look almost the same, but they have different meanings. In the interval <code>(−4.2, −0.8)</code>, both ends are negative. A reader that drops the minus signs reads an interval from 0.8 to 4.2, which is a different result.</p>
-<p>So the number reader must keep each character as it is. It must not “clean” the text before it reads it. For the same reason, I compare a range end by end, and I report which end differs.</p>
+<p>So a number reader must keep each character as it is and must not “clean” the text first. For the same reason, I compare a range end by end and report which end differs.</p>
 <figure class="fig"><div class="fig-frame"><svg viewBox="0 0 720 200" role="img" aria-labelledby="nr-t"><title id="nr-t">The written form 1,250 has two readings, 1250 and 1.25. The honest result is ambiguous until context decides.</title><defs><marker id="nr-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 1 9 5 0 9z" class="arrow"/></marker><marker id="nr-aa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 1 9 5 0 9z" class="arrow-accent"/></marker><marker id="nr-as" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 1 9 5 0 9z" class="arrow-signal"/></marker></defs><rect x="0" y="62" width="150" height="76" rx="8" class="box"/><text x="16" y="86" class="t-small">written</text><text x="16" y="122" class="t-big">1,250</text><path d="M150 92 L214 54" class="ln" marker-end="url(#nr-a)"/><path d="M150 108 L214 146" class="ln" marker-end="url(#nr-a)"/><rect x="218" y="18" width="230" height="68" rx="8" class="box-soft"/><text x="234" y="44" class="t-label">1250</text><text x="234" y="66" class="t-small">comma groups thousands</text><rect x="218" y="114" width="230" height="68" rx="8" class="box-soft"/><text x="234" y="140" class="t-label">1.25</text><text x="234" y="162" class="t-small">comma is a decimal mark</text><path d="M448 54 L500 90" class="ln-accent" marker-end="url(#nr-aa)"/><path d="M448 146 L500 110" class="ln-accent" marker-end="url(#nr-aa)"/><rect x="504" y="54" width="216" height="92" rx="8" class="box-accent"/><text x="520" y="80" class="t-label">Ambiguous</text><text x="520" y="102" class="t-small">confirms nothing,</text><text x="520" y="121" class="t-small">contradicts nothing</text></svg></div><figcaption><b>Figure 1.</b> One written form, two readings. An honest reader returns both, and the result stays “ambiguous” until context decides.</figcaption></figure>
-<h2 id="rounding-the-trap-is-in-the-computer-not-on-the-page">Rounding: the trap is in the computer, not on the page</h2>
+<h2 id="rounding-the-binary-number-disagrees-with-the-written-digits">Rounding: the binary number disagrees with the written digits</h2>
 <p>A source says 2.675. The draft says 2.68. Is this a correct rounding? On paper, yes: you round half up, and 2.675 becomes 2.68.</p>
-<p>In JavaScript, <code>(2.675).toFixed(2)</code> returns <code>"2.67"</code>. The reason is the binary format of floating-point numbers. The computer cannot store 2.675 exactly. It stores the nearest binary value, which is a little smaller than 2.675. A check that uses this function reports “the numbers differ”. That is a false alarm on a correct number.</p>
-<p>My solution is to round on the written digits, not on the binary number.</p>
+<p>In JavaScript, <code>(2.675).toFixed(2)</code> returns <code>"2.67"</code>. The reason is the binary format of floating-point numbers. The computer cannot store 2.675 exactly. It stores the nearest binary value, which is a little smaller than 2.675. A check that rounds with this function reports “the numbers differ”, which is a false alarm on a correct number.</p>
+<p>My solution is to round on the written digits instead.</p>
 <figure class="code"><div class="code-head"><span class="code-lang">TypeScript</span><button class="code-copy" type="button" hidden>Copy</button></div><pre><code><span class="t-comment">// Round a written decimal half up, on its digits, not on a binary float.</span>
 <span class="t-comment">// Positive values only, to keep the example short.</span>
 <span class="t-kw">function</span> <span class="t-fn">roundWritten</span>(written: <span class="t-type">string</span>, decimals: <span class="t-type">number</span>): <span class="t-type">string</span> {
@@ -90,14 +91,15 @@
 }
 
 <span class="t-fn">roundWritten</span>(<span class="t-string">'2.675'</span>, <span class="t-number">2</span>); <span class="t-comment">// '2.68', but (2.675).toFixed(2) === '2.67'</span></code></pre></figure>
-<h2 id="what-this-means-in-practice">What this means in practice</h2>
-<p>Readers trust numbers more than words. So a number check must be strict, and it must also say “I cannot decide” when the text does not decide. Read each number in its context, keep every character, compare on digits, and let a person decide what the text leaves open.</p>
+<p>Source: <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Number/toFixed" rel="noopener noreferrer">MDN, Number.prototype.toFixed()</a>.</p>
+<h2 id="strict-and-honest-about-limits">Strict, and honest about limits</h2>
+<p>Readers trust numbers more than words, so a number check must be strict. It must also say “I cannot decide” when the text does not decide. Read each number in its context, keep every character, compare on digits and pass the open cases to a person.</p>
     </div>
     <aside class="author">
-      <p><strong>Philipp Heider</strong> designs, builds and operates software and AI systems for regulated documents.
+      <p><strong>Philipp Heider</strong> improves processes with software and AI, and builds systems that hold up in production.
       <a href="/about/">More about me</a>.</p>
     </aside>
-    <nav class="read-next" aria-label="Read next"><h2>Read next</h2><ul><li><a href="/posts/unknown-is-not-zero/"><span class="rn-meta">03 · Data honesty</span><span class="rn-title">Why “unknown” is not zero</span></a></li><li><a href="/posts/hidden-coupling-shared-helper/"><span class="rn-meta">05 · Architecture</span><span class="rn-title">How I overcome hidden coupling by fixing the shared helper, not the caller</span></a></li></ul></nav>
+    <nav class="read-next" aria-label="Read next"><h2>Read next</h2><ul><li><a href="/posts/unknown-is-not-zero/"><span class="rn-meta">06 · Data honesty</span><span class="rn-title">Why “unknown” is not zero</span></a></li><li><a href="/posts/hidden-coupling-shared-helper/"><span class="rn-meta">12 · Architecture</span><span class="rn-title">How I overcome hidden coupling by fixing the shared helper, not the caller</span></a></li></ul></nav>
   </div>
 </article>
 </main>

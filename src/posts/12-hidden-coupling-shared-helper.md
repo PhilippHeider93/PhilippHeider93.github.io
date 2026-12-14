@@ -1,6 +1,6 @@
 ---
 title: How I overcome hidden coupling by fixing the shared helper, not the caller
-rank: 5
+rank: 12
 area: architecture
 date: 2026-12-14
 summary: When the same assumption lives in many places, a fix in one place makes the system disagree with itself. This is the rule that I use to fix such an assumption one time, in the correct place.
@@ -8,7 +8,7 @@ takeaways: A copied assumption is a coupling that the code does not show. | Fix 
 related: test-ai-judge-on-unseen-data, numbers-are-harder-than-words
 ---
 
-Some decisions in a code base live in one shared place. Other decisions exist only as copies. From the outside, the two look the same, until somebody changes one copy.
+Some decisions in a code base live in one shared place. Others exist only as copies. From the outside they look the same, until somebody changes one copy.
 
 ## What a copied assumption looks like
 
@@ -27,7 +27,7 @@ A user reports a problem in one feature. A developer finds the cause: the local 
 
 Now the system disagrees with itself. One part splits a sentence after "Dr.", and another part does not. The first part gives a fact one ID, and the second part gives the same fact a different ID. The next bug appears in a feature that nobody changed.
 
-**The fix was correct, and it made the system worse.** This is the classic trap of a legacy system: you touch one thing, and three other things break.
+**The fix was correct, and it made the system worse.** This is how a legacy system breaks: you touch one thing, and three other things fail.
 
 !figure[coupling] Before: three callers with three versions of one list. After: one shared list, and each caller checked again against it.
 
@@ -38,9 +38,9 @@ When I fix an assumption for one caller, I do one of two things:
 1. **Fix the primitive.** Move the assumption into one shared place, make every caller use it, and then check each caller again.
 2. **Record the debt.** If I cannot fix all callers now, I record a named follow-up with the list of callers.
 
-I never leave a silent difference. The last part of step 1 is the part that people skip. A caller that someone tuned with the old value can become worse with the correct value. For example, somebody chose the threshold of a judge with the old sentence splitter. The new splitter makes some sentences longer, and the old threshold no longer fits. So the threshold needs a new measurement (see [the post about AI judges](/posts/test-ai-judge-on-unseen-data/)).
+I never leave a silent difference. The last part of step 1 is the one that people skip: a caller that someone tuned on the old value can become worse with the correct value. For example, somebody chose the threshold of a judge with the old sentence splitter. The new splitter makes some sentences longer, and the old threshold no longer fits. So the threshold needs a new measurement (see [the post about AI judges](/posts/test-ai-judge-on-unseen-data/)).
 
-I call this rule *shared-primitive discipline*. The cost is real: a fix of one line becomes a fix plus a check of five callers. But you can see that cost, and you pay it one time. You cannot see the cost of a hidden coupling, and you pay it again with each new bug.
+I call this rule *shared-primitive discipline*. The cost is real: a fix of one line becomes a fix plus a check of five callers. But you can see that cost, and you pay it once. You cannot see the cost of a hidden coupling, and you pay it again with each new bug.
 
 ## How to find the copies
 
@@ -82,6 +82,6 @@ it('declares the abbreviation list in one module only', () => {
 
 The test is crude: it only finds copies that look like the original. But it makes the rule visible to the next developer, and that is its main job.
 
-## What this means in practice
+## One more question before you close a bug
 
-Before you close a bug, ask one more question: "Where else does the code make the same assumption?" If the answer is "nowhere", you can close the bug. If the answer is "in four other places", the bug is not one bug. It is a missed shared primitive.
+Before I close a bug, I ask: "Where else does the code make the same assumption?" If the answer is "nowhere", the bug is closed. If the answer is "in four other places", it was never one bug. It was a missing shared primitive.

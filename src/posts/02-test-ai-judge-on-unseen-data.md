@@ -10,9 +10,9 @@ related: ai-safeguard-fails-loud, hidden-coupling-shared-helper
 
 An LLM judge reads a text and gives a verdict. For example: "Does this sentence agree with its source?" In a regulated document, this verdict decides which sentences a person must review.
 
-So a judge is a measurement instrument. Before I use an instrument, I calibrate it. I must know two numbers: how often the judge misses a real problem, and how often it gives a false alarm.
+So a judge is a measurement instrument, and I calibrate an instrument before I use it. I must know two numbers: how often the judge misses a real problem, and how often it gives a false alarm.
 
-Most teams agree with this. The difficulty is not the idea. The difficulty is a procedure that looks correct and is not.
+Most teams agree with this in principle. The trouble is a common procedure that looks correct and is not.
 
 ## The trap: tune, then report
 
@@ -26,7 +26,7 @@ The usual procedure has five steps:
 
 The problem is step 5. After step 4, the prompt contains knowledge about these examples. **The new score shows how well the prompt fits these examples, not how well the judge works on the next document.**
 
-I saw this effect more than one time. In one case, I fitted a threshold on a first set, and it gave good results on that set. On a fresh set, it failed. The fitted value described the first set, not the problem.
+I have seen this more than once. In one case, I fitted a threshold on a first set, and it gave good results there. On a fresh set, it failed. The fitted value described the first set, not the problem.
 
 ## A held-out set is for one decision
 
@@ -42,19 +42,21 @@ This is the procedure that I use now:
 
 !figure[unseen-data] Many runs on the tuning set, one run on each held-out set. When a held-out set causes a change, it is spent and becomes tuning data.
 
-The cost of this rule is real. Fresh examples with known answers take time to collect. Some ideas fail on the fresh set after a week of work. I accept that cost, because the alternative is a number that I cannot trust.
+This rule has a real cost. Fresh examples with known answers take time to collect, and some ideas fail on the fresh set after a week of work. I accept that, because the alternative is a number that I cannot trust.
 
 ## Abstentions count as misses
 
 A judge can abstain, for example when the model gives no usable answer (see [the first post](/posts/ai-safeguard-fails-loud/)). In a recall measurement, I count an abstention on a real problem as a miss.
 
-An illustrative example shows why. A held-out set has 40 real problems and 160 clean claims. The judge finds 34 problems, abstains on 4 and misses 2. It also gives 6 false alarms on the clean claims.
+An illustrative example shows why. Take a held-out set has 40 real problems and 160 clean claims. The judge finds 34 problems, abstains on 4 and misses 2. It also gives 6 false alarms on the clean claims.
 
 - Recall with abstentions as misses: 34 / 40 = 0.85.
 - Recall without the abstentions: 34 / 36 = 0.94.
 - False-alarm rate: 6 / 160 = 0.0375.
 
 The second recall looks better, but it hides 4 problems that nobody checked. A judge must not get a better score because it abstains often.
+
+Also look at the size of the set. With only 40 real problems, a recall of 0.85 carries wide uncertainty, so the set must be large enough for the decision that depends on it.
 
 ```ts
 interface Case {
@@ -81,30 +83,32 @@ function score(cases: Case[]) {
 
 The function returns `null` when a set has no cases of one kind. An empty set has no recall, and 0 would be a false statement (see [why "unknown" is not zero](/posts/unknown-is-not-zero/)).
 
-## Three details that change the result
+## Three conditions that change the result
 
 ### Calibrate on the model that runs in production
 
-A prompt that works well on one model can fail on another model. So the rule is: calibrate with the model that will run the judge for the customer. Then confirm the result on models from at least two vendors. I do not always meet the second part yet. When I do not, I record the gap, and the result names the models that it covers.
+A prompt that works well on one model can fail on another. So the rule is: calibrate with the model that will run the judge for the customer, and then confirm the result on models from at least two vendors. I do not always meet the second part yet. When I do not, I record the gap, and the result names the models that it covers.
 
 ### Let a different model write the expected answers
 
-When the same model writes the expected answers and also acts as the judge, the two share blind spots. Errors that both make look like agreement. So the expected answers come from a model of a different vendor than the judge.
+When the same model writes the expected answers and also acts as the judge, the two share blind spots, and errors that both make look like agreement. So the expected answers come from a model of a different vendor than the judge, and a person must check at least a sample of them.
 
 ### Measure only the component that you test
 
-A pipeline has many parts. For example, a retriever finds a source passage, and then the judge compares the claim with that passage. When the retriever finds no passage, the judge cannot be correct. If I count these cases as errors of the judge, the judge looks worse than it is. If I remove them without a note, the pipeline looks better than it is. So I report each component with its own metric.
+A pipeline has many parts. For example, a retriever finds a source passage, and then the judge compares the claim with that passage. When the retriever finds no passage, the judge cannot be correct. If I count these cases as judge errors, the judge looks worse than it is. If I remove them without a note, the pipeline looks better than it is. So I report each component with its own metric.
 
 ## A new model needs a qualification, not a new calibration
 
-Model vendors release new versions often. A pure model swap does not change the prompt or the threshold, so it tunes nothing. It does not need a fresh set. It needs a *qualification run*:
+Model vendors release new versions often. A pure model swap changes neither the prompt nor the threshold, so it tunes nothing and needs no fresh set. It needs a *qualification run*:
 
 1. Send one request to check that the model accepts the request format.
 2. Run the frozen held-out set on the new model, with the same pass criteria.
 3. If the model passes, let it replace the old model. If it fails, keep the old model.
 
-Step 1 looks trivial, but it is not. New models reject parameters that older models accepted, for example a temperature value or a setting for the thinking budget. Errors of this type reach production easily, because every test with a mock model passes.
+This reuse is safe only while nothing changes because of the result. If a model fails and you change the prompt until it passes, the frozen set is spent.
 
-## What this means in practice
+Step 1 looks trivial and is not. New models reject parameters that older models accepted, for example a temperature value or a setting for the thinking budget. Such errors reach production easily, because every test with a mock model passes.
 
-A calibration is a promise about the future: "On the next document, this judge will miss about this many problems." Only data that the judge never saw can support that promise. Keep the pass criteria fixed, keep the held-out set unread, and use it for one decision.
+## What a score can claim
+
+A calibration claims that on the next document, the judge will miss about this many problems. Only data that the judge never saw can support that claim. So I fix the pass criteria before the run, leave the held-out set unread and use it for one decision.

@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Observations of the right to erasure and the audit trail · Philipp Heider</title>
+<meta name="description" content="GDPR gives people the right to have their data erased. A GxP audit trail must keep what happened. When a reviewer writes a name into a comment, the two rules meet in one record.">
+<meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex, noai, noimageai">
+<meta name="googlebot" content="noindex, nofollow, noarchive, nosnippet, noimageindex, noai, noimageai">
+<meta name="bingbot" content="noindex, nofollow, noarchive, nosnippet, noimageindex, noai, noimageai">
+<meta name="tdm-reservation" content="1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/assets/fonts/Inter-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/Inter-Medium.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/site.css?v=0a7bc10b05">
+<script src="/assets/theme.js?v=f9d8fd24f3"></script>
+<script src="/assets/site.js?v=4a2a8e2cb0" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="header"><div class="wrap header-row">
+  <a class="logo" href="/"><span class="logo-mark" aria-hidden="true">PH</span><span class="logo-word">Philipp Heider</span></a>
+  <nav class="nav" aria-label="Main"><a class="nav-link" href="/#posts">Posts</a><a class="nav-link" href="/about/">About</a></nav>
+  <button class="theme-btn" type="button" data-theme-toggle aria-label="Use the dark theme"><svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg><svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+</div></header>
+<main id="main">
+<article class="post">
+  <header class="post-head"><div class="wrap narrow">
+    <a class="back" href="/#posts">All posts</a>
+    <p class="eyebrow"><span>17 / 17</span><span>Compliance</span></p>
+    <h1>Observations of the right to erasure and the audit trail</h1>
+    <p class="lead">GDPR gives people the right to have their data erased. A GxP audit trail must keep what happened. When a reviewer writes a name into a comment, the two rules meet in one record.</p>
+    <p class="byline"><strong>Philipp Heider</strong><time datetime="2026-12-14">2026-12-14</time><span>2 min read</span></p>
+    <section class="takeaways" aria-label="Key takeaways"><h2>Key takeaways</h2><ul><li>A conflict between two rules needs a decision, not a default in the code.</li><li>Write down the decision, its legal basis and the alternative that you rejected.</li><li>Tell your customers in their documentation, so they can tell their own users.</li></ul></section>
+  </div></header>
+  <div class="wrap narrow">
+    <div class="prose">
+<p>In my platform, reviewers write comments on a draft. The audit record of a comment contains the text of the comment. The reason: the audit trail must be able to show what reached the AI writer.</p>
+<h2 id="where-the-two-rules-meet">Where the two rules meet</h2>
+<p>A comment can contain personal data: a mention of a colleague, a signature, a phone number. GDPR gives a person the right to have such data erased. A GxP audit trail must keep its records unchanged.</p>
+<p>So one record is under two rules that point in opposite directions. The code must not decide this silently, in either direction.</p>
+<h2 id="the-options">The options</h2>
+<p>There were two realistic options:</p>
+<ol><li><strong>Keep the text in the audit record.</strong> The record shows exactly what reached the writer. The personal data stays in the audit trail until the customer leaves the platform.</li><li><strong>Keep only a hash of the text.</strong> A hash contains no readable text. But a hash of a short text can still count as personal data. It also cannot show what the writer saw. An auditor can only confirm that a text matches, if somebody still has the text.</li></ol>
+<h2 id="the-decision">The decision</h2>
+<p>I chose the first option. Article 17(3)(b) GDPR limits the right to erasure. It does not apply when the processing is necessary to meet a legal obligation under EU or national law. My position is that the duty of a regulated customer to keep records is such an obligation. This is the position of an engineer, not a legal opinion. The audit trail must show what reached the writer, and a hash cannot do that.</p>
+<p>I wrote the decision down. The decision, its basis and the rejected option are in the project records. The security document for customers describes the same behaviour, so each customer can inform its own users.</p>
+<p>As the platform provider, I process this data for my customers, and each customer is the controller. So I document the default, and each customer decides whether it fits its own duties. Banks and insurers meet the same conflict between record-keeping duties and erasure.</p>
+<p>Source: <a href="https://eur-lex.europa.eu/eli/reg/2016/679/oj" rel="noopener noreferrer">Regulation (EU) 2016/679 (GDPR), Article 17</a>.</p>
+<p>This post describes an engineering decision. It is not legal advice.</p>
+    </div>
+    <aside class="author">
+      <p><strong>Philipp Heider</strong> improves processes with software and AI, and builds systems that hold up in production.
+      <a href="/about/">More about me</a>.</p>
+    </aside>
+    <nav class="read-next" aria-label="Read next"><h2>Read next</h2><ul><li><a href="/posts/audit-trail-reads/"><span class="rn-meta">16 · Compliance</span><span class="rn-title">Why reading the audit trail must never write to it</span></a></li><li><a href="/posts/marking-ai-text/"><span class="rn-meta">15 · Compliance</span><span class="rn-title">How to mark AI-generated text when the origin is unknown</span></a></li></ul></nav>
+  </div>
+</article>
+</main>
+<footer class="footer"><div class="wrap footer-grid">
+  <div>
+    <p class="footer-name">Philipp Heider</p>
+    <p class="footer-note">Engineering notes on software and AI systems in production.</p>
+  </div>
+  <nav class="footer-links" aria-label="Footer">
+    <a href="/#posts">Posts</a><a href="/about/">About</a>
+    <a href="https://www.linkedin.com/in/philipp-heider/" rel="noopener noreferrer">LinkedIn</a>
+    <a href="/about/#contact" data-mail="philipp-heider|outlook.com">Email</a>
+  </nav>
+  <p class="footer-small">© 2026 Philipp Heider. No cookies, no tracking, no requests to other servers.</p>
+</div></footer>
+</body>
+</html>
