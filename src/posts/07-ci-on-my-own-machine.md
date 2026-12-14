@@ -95,16 +95,11 @@ So a deploy is done only when the health endpoint of production reports the new 
 
 ## What protects the machine
 
-A CI run executes untrusted code. The realistic risk is a compromised package in a routine update that tries to send out tokens. Four layers answer that risk, and I measured each one:
-
-- The container sees no host paths, no secrets and no container socket.
-- Every phase runs on an internal network, with no route to the development databases or the internet.
-- A logging proxy admits outbound connections only during the install phase, and only to the two hosts that an install needs. It is removed when the install ends.
-- Only the host holds a credential for the code host.
+A CI run executes code that nobody on the team wrote, for example the packages of a routine update. So the runner treats each run as untrusted. Each phase runs in its own isolated container with no secrets inside it. The network reaches only what the phase needs, and the credentials stay outside the container. Each layer was tested on its own.
 
 ## What this does not protect
 
-The runner documents its limits. A flaw in the kernel or the container runtime is not covered, because the containers share the kernel. A malicious dependency can still read the repository that it tests. Code in the test process can forge its own results. The host takes the worst of any duplicate report, and a person must still review each dependency update. I prefer a written list of limits to a claim of full safety.
+The runner also keeps a written list of what it does not protect, for example a flaw in the container runtime itself. That list is as important as the layers. It tells a reviewer which risks still need a person, such as the review of each dependency update. A set-up that claims to cover everything gives a reviewer nothing to check.
 
 ## Failure modes and how I detect them
 
@@ -124,7 +119,7 @@ The runner documents its limits. A flaw in the kernel or the container runtime i
 
 Each finished run writes a verification record, and the status ends with its identifier. A deploy is allowed only when the record exists and is unaltered. For customers who audit their suppliers, this links one commit to one stored result. A rollback is a revert that goes through the same gate.
 
-## How to apply this in your own team
+## Four checks for your own pipeline
 
 In a regulated IT department, check four points:
 

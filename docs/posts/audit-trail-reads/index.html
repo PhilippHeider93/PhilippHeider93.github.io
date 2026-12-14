@@ -15,7 +15,7 @@
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="/assets/fonts/Inter-Regular.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/Inter-Medium.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/site.css?v=0a7bc10b05">
+<link rel="stylesheet" href="/assets/site.css?v=c96709ac1d">
 <script src="/assets/theme.js?v=f9d8fd24f3"></script>
 <script src="/assets/site.js?v=4a2a8e2cb0" defer></script>
 </head>
@@ -105,11 +105,11 @@
   <span class="t-kw">return</span> { kind: <span class="t-string">'denied'</span> };
 }</code></pre></figure>
 <p>The check runs before any lookup. A request for another tenant then gets the same answer whether that tenant exists or not, so the endpoint does not confirm which tenants exist. This is the tenant rule from <a href="/posts/tenant-isolation/">the tenant isolation post</a>.</p>
-<h2 id="what-an-auditor-or-an-it-team-asks">What an auditor or an IT team asks</h2>
+<h2 id="questions-about-the-trail">Questions about the trail</h2>
 <ul><li><strong>Can I show that no record was removed?</strong> Each tenant has its own chain, and each record includes the checksum of the record before it. A check can walk the chain.</li><li><strong>Who can read the trail?</strong> The answer is a short list of roles, tested one role at a time against each endpoint.</li><li><strong>Do you log reads?</strong> A good answer names the scope: which reads, why and for how long. “On some screens” is a weak answer, because it gives false assurance.</li><li><strong>Does the audit trail hold secrets?</strong> It must not reach a reader who has no need for them.</li></ul>
-<h2 id="what-this-post-does-not-cover">What this post does not cover</h2>
+<h2 id="what-this-leaves-open">What this leaves open</h2>
 <ul><li>It does not say that you need an access log. That depends on the rules for your data.</li><li>It does not describe how to design the checksum chain or its verification.</li><li>It does not cover the retention period of audit records, which each customer must set against its own rules.</li></ul>
-<h2 id="how-to-apply-this-in-your-organisation">How to apply this in your organisation</h2>
+<h2 id="separating-the-two-logs-in-practice">Separating the two logs in practice</h2>
 <ol><li>List the reads that a rule or a customer asks you to record. Give each one a written purpose.</li><li>Keep the access log apart from the change log, so that each log answers one question.</li><li>Build one view function for each audit endpoint, and ban a direct return of a database row.</li><li>Test the roles. For each endpoint, assert that a role without the right gets a refusal and that no data was read.</li><li>Search the code for a write that sits inside a read route.</li></ol>
 <p>Source: <a href="https://www.ecfr.gov/current/title-21/chapter-I/subchapter-A/part-11" rel="noopener noreferrer">21 CFR Part 11</a>.</p>
 <p>This post describes an engineering approach. It is not legal advice.</p>

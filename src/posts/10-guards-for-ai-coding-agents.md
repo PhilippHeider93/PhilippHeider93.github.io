@@ -90,11 +90,11 @@ Test these rules too. The deny rule for process names blocked four spellings of 
 
 One more observation for anyone who scripts AI agents. A scripted call that starts inside a project folder loads the instructions and notes of that project each time. In my case, that cost about ten times as much as the same call from an empty folder. Now scripted calls start in an empty folder and load only what they need.
 
-## What this does not show
+## Where the guards stop
 
 The guards cover the paths that they know. A call that the guard does not recognise is refused. That is the safe side, but each new path needs work. Chat calls to some providers are refused and not proxied. The proxy is not equal to the real provider, so I use its output to build and look, not to calibrate. The guards protect my development machine. They do not replace review of the production system.
 
-## How to apply this in your own team
+## Guards for your own agents
 
 In a regulated IT department, you can apply the pattern in four steps:
 

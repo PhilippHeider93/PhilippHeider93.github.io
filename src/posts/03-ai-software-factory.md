@@ -108,11 +108,11 @@ The agents rarely failed at the code. **Most failures came from parallel work on
 
 Each of these failures became a written rule in the memory of the factory, with the reason. The next session reads the rule before it starts.
 
-## What this does not show
+## The limits of one developer's evidence
 
 This is the experience of one developer on one product. I have no controlled comparison with a conventional team, so I make no claim about speed or cost. Failures that nobody noticed are missing from this post. The rules lower the risk of an error reaching production. They do not prove that the software is correct.
 
-## How to apply this in your own team
+## Four steps for a regulated team
 
 You do not need ten agents to use these ideas. A regulated IT team can start with four steps:
 

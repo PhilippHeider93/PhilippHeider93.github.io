@@ -15,7 +15,7 @@
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="/assets/fonts/Inter-Regular.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/Inter-Medium.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/site.css?v=0a7bc10b05">
+<link rel="stylesheet" href="/assets/site.css?v=c96709ac1d">
 <script src="/assets/theme.js?v=f9d8fd24f3"></script>
 <script src="/assets/site.js?v=4a2a8e2cb0" defer></script>
 </head>
@@ -85,9 +85,9 @@
 <p>Test these rules too. The deny rule for process names blocked four spellings of the command. A different command that finds the processes and ends them one by one did the same thing, and no rule stopped it. A deny rule blocks spellings, not the capability.</p>
 <h2 id="a-cost-trap-in-scripted-agent-calls">A cost trap in scripted agent calls</h2>
 <p>One more observation for anyone who scripts AI agents. A scripted call that starts inside a project folder loads the instructions and notes of that project each time. In my case, that cost about ten times as much as the same call from an empty folder. Now scripted calls start in an empty folder and load only what they need.</p>
-<h2 id="what-this-does-not-show">What this does not show</h2>
+<h2 id="where-the-guards-stop">Where the guards stop</h2>
 <p>The guards cover the paths that they know. A call that the guard does not recognise is refused. That is the safe side, but each new path needs work. Chat calls to some providers are refused and not proxied. The proxy is not equal to the real provider, so I use its output to build and look, not to calibrate. The guards protect my development machine. They do not replace review of the production system.</p>
-<h2 id="how-to-apply-this-in-your-own-team">How to apply this in your own team</h2>
+<h2 id="guards-for-your-own-agents">Guards for your own agents</h2>
 <p>In a regulated IT department, you can apply the pattern in four steps:</p>
 <ol><li><strong>List the actions that cost money or touch regulated data.</strong> Start with the three that worry you most.</li><li><strong>Decide in code, before the action leaves the process.</strong> Make “refuse” the default for anything unknown.</li><li><strong>Make each refusal name its remedy.</strong> Otherwise people work around the guard.</li><li><strong>Test the guard with the case that nobody expected.</strong> Then record the outcome, so that an auditor can read it.</li></ol>
 <h2 id="rules-in-code">Rules in code</h2>

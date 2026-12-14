@@ -126,13 +126,13 @@ A closed tab and a pressed Stop button look alike to a server: a connection ends
 
 In my platform, leaving the editor once cancelled the model call, and with the rule from lesson 3 nothing was kept. The section went back to "pending", and the author lost the run. I decided that a started section keeps writing when its author leaves, and that only an explicit Stop ends it. A lost connection says something about the network. A stop is an instruction from a person, and the design must not read the first as the second.
 
-## What this does not show
+## What this design does not cover
 
 These are observations from one system, and I measured only part of them. The 14 of 67 jobs come from a development system with separate script processes. The case in production follows from the design, and I did not measure it. A lease adds moving parts of its own: a heartbeat can fail while the job runs well, and then the job looks dead. The check between steps also means that a stop acts only at the next safe point, so a long single step delays it.
 
 My design also assumes one shared store that all processes can reach. If your jobs run across several sites, you need to think about the delay of that store as well.
 
-## How to apply this in your own team
+## Questions for your own background jobs
 
 A regulated IT team can test its own long-running jobs with five questions.
 

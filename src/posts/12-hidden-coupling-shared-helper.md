@@ -10,7 +10,7 @@ related: test-ai-judge-on-unseen-data, numbers-are-harder-than-words
 
 Some decisions in a code base live in one shared place. Others exist only as copies. From the outside they look the same, until somebody changes one copy.
 
-The problem is easy to state. A convention that many callers share, but that no module owns, is a coupling that nobody can see. The central idea is one rule. When you fix such a convention, fix the shared primitive and check every caller again. If you cannot, write the debt down by name.
+The problem is easy to state. A convention that many callers share, but that no module owns, is a coupling that nobody can see. The central idea: when you fix such a convention, fix the shared primitive and check every caller again. If you cannot, write the debt down by name.
 
 ## What a copied assumption looks like
 
@@ -62,7 +62,7 @@ A recorded debt needs a name, an owner and a date. Exceptions to my schema drift
 - Search for the literal value: the number, the list item, the regular expression.
 - Search for the concept, not only the value. Two copies can have different values for the same idea.
 - Read the tests. A test that pins a value often shows a copy that nobody remembers.
-- Do not trust a search for callers. A private reimplementation has no caller to find. In one case, a script broke a safety rule for months. It did not call the shared helper but carried its own local version, so every search for callers came back clean.
+- Do not trust a search for callers. A private reimplementation has no caller to find. A script that carries its own local version of a helper never shows up in a search for callers of the shared one.
 
 ## An example
 
@@ -107,13 +107,13 @@ it('declares the abbreviation list in one module only', () => {
 
 The test is crude: it only finds copies that look like the original. But it makes the rule visible to the next developer, and that is its main job.
 
-## What this does not show
+## What the rule cannot catch
 
 This is one developer's practice on one code base, and I have not counted how many bugs it prevented. A shared primitive has a cost of its own: it couples all callers to one decision. A mistake in it reaches all of them at once. That is the reason for the second look at each caller.
 
 Not every duplication is a problem. Two small pieces of code that only look alike, but change for different reasons, are better left apart. A merge of such code produces a wrong abstraction. The test in this post also finds only copies that look like the original. It is a reminder, not a proof.
 
-## How to apply this in your own team
+## Making copies visible in your code base
 
 A regulated IT team can use the rule as a part of change control.
 

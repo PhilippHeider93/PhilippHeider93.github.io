@@ -112,11 +112,11 @@ In practice, this means four habits:
 
 More tests do not mean more safety. Before I write a new test, I search for tests of the same module and the same set-up. If one exists, I add a case or a table row to it. A standalone test needs a one-line note that names the closest existing test and says why it could not be extended. Test names describe behaviour, not a review round or a fix number. 
 
-## What this does not show
+## What a killed mutant cannot prove
 
 These rules do not prove that a suite is complete. A killed mutant shows that the tests see that one change, not every change. A positive control shows that a check can fire on one known input, not on all inputs. A coverage ratchet counts lines that ran, not errors that would be caught. Mutation by hand also covers only a few lines at a time. The rules make false assurance harder to reach. They do not remove the need for review.
 
-## How to apply this in your own team
+## Where a validation team can start
 
 A regulated IT department can start with three changes:
 

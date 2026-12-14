@@ -15,7 +15,7 @@
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="/assets/fonts/Inter-Regular.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/Inter-Medium.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/site.css?v=0a7bc10b05">
+<link rel="stylesheet" href="/assets/site.css?v=c96709ac1d">
 <script src="/assets/theme.js?v=f9d8fd24f3"></script>
 <script src="/assets/site.js?v=4a2a8e2cb0" defer></script>
 </head>
@@ -39,7 +39,7 @@
   <div class="wrap narrow">
     <div class="prose">
 <p>Some decisions in a code base live in one shared place. Others exist only as copies. From the outside they look the same, until somebody changes one copy.</p>
-<p>The problem is easy to state. A convention that many callers share, but that no module owns, is a coupling that nobody can see. The central idea is one rule. When you fix such a convention, fix the shared primitive and check every caller again. If you cannot, write the debt down by name.</p>
+<p>The problem is easy to state. A convention that many callers share, but that no module owns, is a coupling that nobody can see. The central idea: when you fix such a convention, fix the shared primitive and check every caller again. If you cannot, write the debt down by name.</p>
 <h2 id="what-a-copied-assumption-looks-like">What a copied assumption looks like</h2>
 <p>These are typical examples:</p>
 <ul><li>a token budget for model calls</li><li>the decimal mark that a number reader expects</li><li>a list of abbreviations that do not end a sentence, for example “e.g.” or “Dr.”</li><li>a threshold for “similar enough”</li></ul>
@@ -60,7 +60,7 @@
 <p>I call this rule <em>shared-primitive discipline</em>. The cost is real: a fix of one line becomes a fix plus a check of five callers. But you can see that cost, and you pay it once. You cannot see the cost of a hidden coupling, and you pay it again with each new bug.</p>
 <p>A recorded debt needs a name, an owner and a date. Exceptions to my schema drift check carry an owner and a review date. After that date, the build turns red unless I justify the exception again with a measurement.</p>
 <h2 id="how-to-find-the-copies">How to find the copies</h2>
-<ul><li>Search for the literal value: the number, the list item, the regular expression.</li><li>Search for the concept, not only the value. Two copies can have different values for the same idea.</li><li>Read the tests. A test that pins a value often shows a copy that nobody remembers.</li><li>Do not trust a search for callers. A private reimplementation has no caller to find. In one case, a script broke a safety rule for months. It did not call the shared helper but carried its own local version, so every search for callers came back clean.</li></ul>
+<ul><li>Search for the literal value: the number, the list item, the regular expression.</li><li>Search for the concept, not only the value. Two copies can have different values for the same idea.</li><li>Read the tests. A test that pins a value often shows a copy that nobody remembers.</li><li>Do not trust a search for callers. A private reimplementation has no caller to find. A script that carries its own local version of a helper never shows up in a search for callers of the shared one.</li></ul>
 <h2 id="an-example">An example</h2>
 <p>Before the fix, two modules each keep their own list:</p>
 <figure class="code"><div class="code-head"><span class="code-lang">TypeScript</span><button class="code-copy" type="button" hidden>Copy</button></div><pre><code><span class="t-comment">// sentence-split.ts</span>
@@ -90,10 +90,10 @@ declare <span class="t-kw">function</span> <span class="t-fn">expect</span>(valu
   <span class="t-fn">expect</span>(copies).<span class="t-fn">toEqual</span>([]);
 });</code></pre></figure>
 <p>The test is crude: it only finds copies that look like the original. But it makes the rule visible to the next developer, and that is its main job.</p>
-<h2 id="what-this-does-not-show">What this does not show</h2>
+<h2 id="what-the-rule-cannot-catch">What the rule cannot catch</h2>
 <p>This is one developer’s practice on one code base, and I have not counted how many bugs it prevented. A shared primitive has a cost of its own: it couples all callers to one decision. A mistake in it reaches all of them at once. That is the reason for the second look at each caller.</p>
 <p>Not every duplication is a problem. Two small pieces of code that only look alike, but change for different reasons, are better left apart. A merge of such code produces a wrong abstraction. The test in this post also finds only copies that look like the original. It is a reminder, not a proof.</p>
-<h2 id="how-to-apply-this-in-your-own-team">How to apply this in your own team</h2>
+<h2 id="making-copies-visible-in-your-code-base">Making copies visible in your code base</h2>
 <p>A regulated IT team can use the rule as a part of change control.</p>
 <ol><li><strong>Keep a short register of shared conventions.</strong> For each one, name the owning module: number formats, rounding, abbreviations, limits, wording of standard texts.</li><li><strong>Attach an impact list to a change of a primitive.</strong> The list names every caller, and the reviewer ticks each one off.</li><li><strong>Record which version of a primitive a calibration or validation used.</strong> When the primitive changes, the dependent validations become visible.</li><li><strong>Write an unfixed difference as a debt.</strong> It has a name, an owner, a review date and a consequence when the date passes.</li><li><strong>Add one guard test per primitive.</strong> It does not need to be clever. It needs to fail when somebody adds a new copy.</li></ol>
 <p>These steps give an auditor a clear answer to the question: “Where is this rule defined, and who checked everyone who uses it?”</p>

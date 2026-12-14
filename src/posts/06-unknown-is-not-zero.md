@@ -12,7 +12,7 @@ Software often stores "no value" as 0. It is convenient: the column needs no nul
 
 But a 0 makes a statement. It says: "We measured, and the result is zero." When nobody measured, the 0 is a false statement. It is also a statement that nobody will question, because it looks like data.
 
-I call this an *unmeasured zero*. It can appear in any sector. Two examples are a claim amount stored as 0 when it is not known, and a failed screening stored as "no hit". The central idea is simple. Every number in a record needs a state beside it, and "unknown" has several kinds that must not share one symbol.
+I call this an *unmeasured zero*. It can appear in any sector. Two examples are a claim amount stored as 0 when it is not known, and a failed screening stored as "no hit". The central idea: every number in a record needs a state beside it, and "unknown" has several kinds that must not share one symbol.
 
 ## Four kinds of unknown
 
@@ -136,15 +136,15 @@ function mayContinue(used: number, limit: Limit): 'yes' | 'no' | 'ask-an-operato
 
 ## A test that finds the problem
 
-For each number on a screen, ask one question: "What does the screen show when the value does not exist?" Then write a test for that case. In my experience, this test fails on the first run more often than any other test.
+For each number on a screen, ask one question: "What does the screen show when the value does not exist?" Then write a test for that case, and watch it fail before you fix the screen.
 
-## What this does not show
+## Where the rule stops
 
 These rules come from my own platform, and I have not measured how often an unmeasured zero caused a wrong decision there. The rules do not make a measured value correct. They only keep a missing value from posing as one.
 
 Three limits are worth knowing. A null can be misread too, for example by a report tool that treats it as 0 in an export. The word "at least" is valid only for values that cannot be negative. And old rows with a false zero stay false: the fix is forward-only, and I label the period instead of repairing it.
 
-## How to apply this in your own team
+## Finding the zeros in your own data
 
 A regulated IT department can start with a small review of its reporting data.
 

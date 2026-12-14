@@ -15,7 +15,7 @@
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="/assets/fonts/Inter-Regular.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/Inter-Medium.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/site.css?v=0a7bc10b05">
+<link rel="stylesheet" href="/assets/site.css?v=c96709ac1d">
 <script src="/assets/theme.js?v=f9d8fd24f3"></script>
 <script src="/assets/site.js?v=4a2a8e2cb0" defer></script>
 </head>
@@ -33,7 +33,7 @@
     <p class="eyebrow"><span>14 / 17</span><span>Security</span></p>
     <h1>How to ensure one customer never sees the data of another customer</h1>
     <p class="lead">In a multi-tenant system, isolation comes from a set of small rules that every request, query and background job must follow. These are the four ways a boundary fails and the rules that I enforce against them.</p>
-    <p class="byline"><strong>Philipp Heider</strong><time datetime="2026-12-14">2026-12-14</time><span>8 min read</span></p>
+    <p class="byline"><strong>Philipp Heider</strong><time datetime="2026-12-14">2026-12-14</time><span>7 min read</span></p>
     <section class="takeaways" aria-label="Key takeaways"><h2>Key takeaways</h2><ul><li>Take the tenant from the authenticated session, never from the request. Make the operator override explicit and audited.</li><li>Give every query, job and real-time channel the same tenant rule, in one place, and keep a tenant administrator apart from a platform operator.</li><li>Give each tenant its own data key, and prove the key before a rotation.</li><li>For each endpoint, test the attack: read data of tenant B with a session of tenant A. Let the build fail when a new endpoint has no guard.</li></ul></section>
   </div></header>
   <div class="wrap narrow">
@@ -113,7 +113,7 @@ declare <span class="t-kw">function</span> <span class="t-fn">expect</span>(valu
   <span class="t-kw">const</span> reply = <span class="t-kw">await</span> <span class="t-fn">getAs</span>(<span class="t-string">'tenant-a'</span>, recordOfB);
   <span class="t-fn">expect</span>(reply.status).<span class="t-fn">toBe</span>(<span class="t-number">404</span>);
 });</code></pre></figure>
-<p>Two more checks guard the doors. First, the build fails when somebody adds a tenant-facing endpoint without an authorization guard. The check tests behaviour: a request without a session must be refused. Second, the list of known exceptions to that check may only get shorter. A new entry fails the build.</p>
+<p>Two more checks guard the doors. First, the build fails when somebody adds a tenant-facing endpoint without an authorization guard. The check tests behaviour: a request without a session must be refused. Second, an endpoint that must stay public, such as a health check, needs an explicit entry with a written reason.</p>
 <h3 id="keeping-the-two-administrator-roles-apart">Keeping the two administrator roles apart</h3>
 <p>The fourth failure needs its own rule in the code. The sketch shows the idea with illustrative names. A tenant-wide grant never satisfies a route that is meant for platform operators only.</p>
 <figure class="code"><div class="code-head"><span class="code-lang">TypeScript</span><button class="code-copy" type="button" hidden>Copy</button></div><pre><code><span class="t-kw">type</span> <span class="t-type">Grant</span> =
@@ -131,10 +131,10 @@ declare <span class="t-kw">function</span> <span class="t-fn">expect</span>(valu
   );
 }</code></pre></figure>
 <p>The cost of these tests is a second test tenant in every test setup. That cost is small compared with the failure that the tests prevent.</p>
-<h2 id="what-this-does-not-show">What this does not show</h2>
+<h2 id="what-tests-cannot-prove">What tests cannot prove</h2>
 <p>Many multi-tenant platforms keep all tenants in one shared database, with a tenant identifier on every record. Isolation then rests on application rules and tests. A separate database for each customer is a stronger boundary. It costs more to run, and it moves the risk to the provisioning of many databases. The rules above matter in both designs, and most in the shared one.</p>
-<p>Tests show that I found no hole where I looked. They do not show that none exists. This post reports no external test result, and I do not describe the details of my controls here. A control that I describe in a blog post is also one that an attacker can read.</p>
-<h2 id="how-to-apply-this-in-your-own-team">How to apply this in your own team</h2>
+<p>Tests show that I found no hole where I looked. They do not show that none exists. This post reports no external test result, and it describes patterns, not the details of my controls.</p>
+<h2 id="checks-for-your-own-platform">Checks for your own platform</h2>
 <p>A regulated IT department can turn the failures above into a short review.</p>
 <ol><li><strong>List every way that a request enters your system.</strong> Include web routes, real-time channels, queue jobs, scheduled reports and file exports. Each needs the tenant rule.</li><li><strong>Find the one function that decides the tenant.</strong> If there are several, merge them before you add new features.</li><li><strong>Separate the roles.</strong> The administrator of one customer and the operator of the platform are different roles. A test must prove that the first cannot do what only the second may do.</li><li><strong>Add the attack test to the definition of done</strong> for each endpoint, and a build check for guards that are missing.</li><li><strong>Record each operator access</strong> in an audit log that the operator cannot edit.</li><li><strong>Keep the answers to the questions of Rule 5 in one document</strong> that your customers and your own security officer both read.</li></ol>
 <p>These steps need no new tool. They need a list, an owner and a test for each entry.</p>

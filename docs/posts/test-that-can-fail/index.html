@@ -15,7 +15,7 @@
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="/assets/fonts/Inter-Regular.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/Inter-Medium.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/site.css?v=0a7bc10b05">
+<link rel="stylesheet" href="/assets/site.css?v=c96709ac1d">
 <script src="/assets/theme.js?v=f9d8fd24f3"></script>
 <script src="/assets/site.js?v=4a2a8e2cb0" defer></script>
 </head>
@@ -94,9 +94,9 @@
 <ul><li>Read a failed run down to its first failing assertion, and name the cause before any rerun.</li><li>Call a test flaky only with proof: it also fails on the main branch, or it is a recorded flake.</li><li>Treat a script error, such as a wrong database address, as an invalid result. It is neither red nor green.</li><li>Move a test to another harness only when it is red there with the fix reverted.</li></ul>
 <h2 id="rule-6-extend-a-test-before-you-add-one">Rule 6: extend a test before you add one</h2>
 <p>More tests do not mean more safety. Before I write a new test, I search for tests of the same module and the same set-up. If one exists, I add a case or a table row to it. A standalone test needs a one-line note that names the closest existing test and says why it could not be extended. Test names describe behaviour, not a review round or a fix number.</p>
-<h2 id="what-this-does-not-show">What this does not show</h2>
+<h2 id="what-a-killed-mutant-cannot-prove">What a killed mutant cannot prove</h2>
 <p>These rules do not prove that a suite is complete. A killed mutant shows that the tests see that one change, not every change. A positive control shows that a check can fire on one known input, not on all inputs. A coverage ratchet counts lines that ran, not errors that would be caught. Mutation by hand also covers only a few lines at a time. The rules make false assurance harder to reach. They do not remove the need for review.</p>
-<h2 id="how-to-apply-this-in-your-own-team">How to apply this in your own team</h2>
+<h2 id="where-a-validation-team-can-start">Where a validation team can start</h2>
 <p>A regulated IT department can start with three changes:</p>
 <ol><li><strong>Add the positive control to each validation script.</strong> Qualification and migration checks often compare two sets. Make them fail when a set is empty.</li><li><strong>Ask for the red result in each review.</strong> The pull request shows the failing test against the old code, with the count of failing cases.</li><li><strong>Run a mutation review on the code that guards the most risk.</strong> Do it by hand for one afternoon. You do not need a tool to start.</li></ol>
 <h2 id="treat-tests-as-safeguards">Treat tests as safeguards</h2>

@@ -15,7 +15,7 @@
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="/assets/fonts/Inter-Regular.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/Inter-Medium.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/site.css?v=0a7bc10b05">
+<link rel="stylesheet" href="/assets/site.css?v=c96709ac1d">
 <script src="/assets/theme.js?v=f9d8fd24f3"></script>
 <script src="/assets/site.js?v=4a2a8e2cb0" defer></script>
 </head>
@@ -91,9 +91,9 @@
 <p>The agents rarely failed at the code. <strong>Most failures came from parallel work on shared resources.</strong></p>
 <ul><li><strong>The same go reached two sessions.</strong> Both sessions merged at the same time. Now exactly one session executes a go, and the other only confirms.</li><li><strong>A status command changed the state.</strong> On the shared test machine, one command that looked like a question (“is the machine free?”) took the machine for itself. A status command must never change the state.</li><li><strong>A push cancelled a test run.</strong> A lane pushed a new commit to a branch while its test run was going. The test runner cancelled the old run for the newer commit, and the result was lost. Now a lane keeps its commits local until its run ends.</li><li><strong>A release branch closed a pull request.</strong> The release branch contained the commit of a separate fix. When the lane pushed the release branch, the code host marked the fix as merged. A later commit for that fix needed a new pull request.</li></ul>
 <p>Each of these failures became a written rule in the memory of the factory, with the reason. The next session reads the rule before it starts.</p>
-<h2 id="what-this-does-not-show">What this does not show</h2>
+<h2 id="the-limits-of-one-developer-s-evidence">The limits of one developer’s evidence</h2>
 <p>This is the experience of one developer on one product. I have no controlled comparison with a conventional team, so I make no claim about speed or cost. Failures that nobody noticed are missing from this post. The rules lower the risk of an error reaching production. They do not prove that the software is correct.</p>
-<h2 id="how-to-apply-this-in-your-own-team">How to apply this in your own team</h2>
+<h2 id="four-steps-for-a-regulated-team">Four steps for a regulated team</h2>
 <p>You do not need ten agents to use these ideas. A regulated IT team can start with four steps:</p>
 <ol><li><strong>Separate the author from the reviewer.</strong> The reviewer reads the change, not the author’s conclusion.</li><li><strong>Write the verdict in a fixed form.</strong> One line for open high-risk findings makes “none” a statement and not an omission.</li><li><strong>Make shared resources visible.</strong> A test environment or a deploy slot needs an owner and a queue.</li><li><strong>Keep the human go.</strong> Software prepares the release, and a named person approves it.</li></ol>
 <p>Each step leaves a record that an auditor can read.</p>

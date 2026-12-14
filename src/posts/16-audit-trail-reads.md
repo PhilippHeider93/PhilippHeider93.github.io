@@ -104,20 +104,20 @@ function authEventScope(reader: Reader, requestedTenant: string | undefined): Sc
 
 The check runs before any lookup. A request for another tenant then gets the same answer whether that tenant exists or not, so the endpoint does not confirm which tenants exist. This is the tenant rule from [the tenant isolation post](/posts/tenant-isolation/).
 
-## What an auditor or an IT team asks
+## Questions about the trail
 
 - **Can I show that no record was removed?** Each tenant has its own chain, and each record includes the checksum of the record before it. A check can walk the chain.
 - **Who can read the trail?** The answer is a short list of roles, tested one role at a time against each endpoint.
 - **Do you log reads?** A good answer names the scope: which reads, why and for how long. "On some screens" is a weak answer, because it gives false assurance.
 - **Does the audit trail hold secrets?** It must not reach a reader who has no need for them.
 
-## What this post does not cover
+## What this leaves open
 
 - It does not say that you need an access log. That depends on the rules for your data.
 - It does not describe how to design the checksum chain or its verification.
 - It does not cover the retention period of audit records, which each customer must set against its own rules.
 
-## How to apply this in your organisation
+## Separating the two logs in practice
 
 1. List the reads that a rule or a customer asks you to record. Give each one a written purpose.
 2. Keep the access log apart from the change log, so that each log answers one question.

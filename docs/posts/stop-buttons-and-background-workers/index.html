@@ -15,7 +15,7 @@
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="/assets/fonts/Inter-Regular.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/Inter-Medium.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/site.css?v=0a7bc10b05">
+<link rel="stylesheet" href="/assets/site.css?v=c96709ac1d">
 <script src="/assets/theme.js?v=f9d8fd24f3"></script>
 <script src="/assets/site.js?v=4a2a8e2cb0" defer></script>
 </head>
@@ -111,10 +111,10 @@ declare <span class="t-kw">function</span> <span class="t-fn">nowMs</span>(): <s
 <h2 id="lesson-4-leaving-is-not-stopping">Lesson 4: leaving is not stopping</h2>
 <p>A closed tab and a pressed Stop button look alike to a server: a connection ends. They mean different things. The author who leaves the editor often wants the section to finish. The author who presses Stop wants the work to end.</p>
 <p>In my platform, leaving the editor once cancelled the model call, and with the rule from lesson 3 nothing was kept. The section went back to “pending”, and the author lost the run. I decided that a started section keeps writing when its author leaves, and that only an explicit Stop ends it. A lost connection says something about the network. A stop is an instruction from a person, and the design must not read the first as the second.</p>
-<h2 id="what-this-does-not-show">What this does not show</h2>
+<h2 id="what-this-design-does-not-cover">What this design does not cover</h2>
 <p>These are observations from one system, and I measured only part of them. The 14 of 67 jobs come from a development system with separate script processes. The case in production follows from the design, and I did not measure it. A lease adds moving parts of its own: a heartbeat can fail while the job runs well, and then the job looks dead. The check between steps also means that a stop acts only at the next safe point, so a long single step delays it.</p>
 <p>My design also assumes one shared store that all processes can reach. If your jobs run across several sites, you need to think about the delay of that store as well.</p>
-<h2 id="how-to-apply-this-in-your-own-team">How to apply this in your own team</h2>
+<h2 id="questions-for-your-own-background-jobs">Questions for your own background jobs</h2>
 <p>A regulated IT team can test its own long-running jobs with five questions.</p>
 <ol><li><strong>Where does the Stop request go?</strong> If it lands in a process that does not hold the job, write the request to shared state.</li><li><strong>Who owns the status “running”?</strong> A status without an owner needs a lease with a heartbeat, or it will be reset wrongly.</li><li><strong>What does a restart do?</strong> Restart the web process while a worker job runs. The job must continue.</li><li><strong>What lands when a job ends early?</strong> Decide this for each ending (completed, stopped, failed) and write it down.</li><li><strong>What does the audit trail say about a stopped job?</strong> The cost of the call and the fact of the stop must both be visible.</li></ol>
 <p>Write each answer as a test, so that an auditor can see that the behaviour was checked and not only intended.</p>

@@ -15,7 +15,7 @@
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="/assets/fonts/Inter-Regular.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/Inter-Medium.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/site.css?v=0a7bc10b05">
+<link rel="stylesheet" href="/assets/site.css?v=c96709ac1d">
 <script src="/assets/theme.js?v=f9d8fd24f3"></script>
 <script src="/assets/site.js?v=4a2a8e2cb0" defer></script>
 </head>
@@ -40,7 +40,7 @@
     <div class="prose">
 <p>Software often stores “no value” as 0. It is convenient: the column needs no null, the chart needs a number, and the sum works.</p>
 <p>But a 0 makes a statement. It says: “We measured, and the result is zero.” When nobody measured, the 0 is a false statement. It is also a statement that nobody will question, because it looks like data.</p>
-<p>I call this an <em>unmeasured zero</em>. It can appear in any sector. Two examples are a claim amount stored as 0 when it is not known, and a failed screening stored as “no hit”. The central idea is simple. Every number in a record needs a state beside it, and “unknown” has several kinds that must not share one symbol.</p>
+<p>I call this an <em>unmeasured zero</em>. It can appear in any sector. Two examples are a claim amount stored as 0 when it is not known, and a failed screening stored as “no hit”. The central idea: every number in a record needs a state beside it, and “unknown” has several kinds that must not share one symbol.</p>
 <h2 id="four-kinds-of-unknown">Four kinds of unknown</h2>
 <p>“Unknown” is not one thing. Each kind has a different cause, and a reader needs different words for each.</p>
 <div class="table-wrap"><table><thead><tr><th scope="col">Kind</th><th scope="col">Meaning</th><th scope="col">Example</th><th scope="col">Words on screen</th></tr></thead><tbody><tr><td>Not measured</td><td>The value could exist, but nobody recorded it</td><td>A column added later, so older rows hold nothing</td><td>“not measured”</td></tr><tr><td>Not set</td><td>Nobody decided the value</td><td>A limit or an allowance that no administrator has entered</td><td>“not set”</td></tr><tr><td>Not loaded</td><td>A measurement exists, but this read failed</td><td>A dashboard request that timed out</td><td>“not loaded”</td></tr><tr><td>Not checked</td><td>A check was due, but it did not run</td><td>A screening that was skipped because a service was down</td><td>“not checked”</td></tr></tbody></table></div>
@@ -113,11 +113,11 @@
   <span class="t-kw">return</span> used &lt; limit.max ? <span class="t-string">'yes'</span> : <span class="t-string">'no'</span>;
 }</code></pre></figure>
 <h2 id="a-test-that-finds-the-problem">A test that finds the problem</h2>
-<p>For each number on a screen, ask one question: “What does the screen show when the value does not exist?” Then write a test for that case. In my experience, this test fails on the first run more often than any other test.</p>
-<h2 id="what-this-does-not-show">What this does not show</h2>
+<p>For each number on a screen, ask one question: “What does the screen show when the value does not exist?” Then write a test for that case, and watch it fail before you fix the screen.</p>
+<h2 id="where-the-rule-stops">Where the rule stops</h2>
 <p>These rules come from my own platform, and I have not measured how often an unmeasured zero caused a wrong decision there. The rules do not make a measured value correct. They only keep a missing value from posing as one.</p>
 <p>Three limits are worth knowing. A null can be misread too, for example by a report tool that treats it as 0 in an export. The word “at least” is valid only for values that cannot be negative. And old rows with a false zero stay false: the fix is forward-only, and I label the period instead of repairing it.</p>
-<h2 id="how-to-apply-this-in-your-own-team">How to apply this in your own team</h2>
+<h2 id="finding-the-zeros-in-your-own-data">Finding the zeros in your own data</h2>
 <p>A regulated IT department can start with a small review of its reporting data.</p>
 <ol><li><strong>Search the schema for defaults.</strong> List every numeric column with a default of 0 and ask for each one: is a zero here a measurement?</li><li><strong>Name the kinds of unknown</strong> that your data has, and agree on one phrase for each. The table above is a starting point.</li><li><strong>Check each report and each dashboard</strong> for the case “the source is missing”. Write the test first, and watch it fail.</li><li><strong>State the gap in every total</strong> that an auditor or a manager reads, for example “42 of 45 records included”.</li><li><strong>Treat a migration as a decision.</strong> When you add a field, decide what the old rows hold, and write the decision in the change record.</li></ol>
 <p>Each step is small, and each leaves evidence that a reviewer can read.</p>

@@ -15,7 +15,7 @@
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="/assets/fonts/Inter-Regular.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/Inter-Medium.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/site.css?v=0a7bc10b05">
+<link rel="stylesheet" href="/assets/site.css?v=c96709ac1d">
 <script src="/assets/theme.js?v=f9d8fd24f3"></script>
 <script src="/assets/site.js?v=4a2a8e2cb0" defer></script>
 </head>
@@ -106,12 +106,12 @@ declare <span class="t-kw">function</span> <span class="t-fn">writeMark</span>(f
 <p>The export response carries this value, the download dialog says it in one sentence, and the audit record of the export keeps it.</p>
 <h2 id="the-same-rule-for-the-human-statement">The same rule for the human statement</h2>
 <p>Many teams also add a sentence about AI use to the document. The same rule applies there. The statement says that a named person is responsible for the review of the document. It never says that a review took place, because the system holds no record of one.</p>
-<h2 id="what-an-auditor-or-an-it-team-asks">What an auditor or an IT team asks</h2>
+<h2 id="questions-an-auditor-asks-about-the-mark">Questions an auditor asks about the mark</h2>
 <ul><li><strong>How do you know that “none” is true?</strong> The answer is the rule above: the system writes “none” only when its records support it, and every doubtful case is “unknown”.</li><li><strong>What happens when the mark cannot be written?</strong> The file ships, and the response, the dialog and the audit record all say that the mark is missing.</li><li><strong>Does the mark also say that a person reviewed the text?</strong> No. It says only how the text was made.</li></ul>
-<h2 id="how-to-apply-this-in-your-organisation">How to apply this in your organisation</h2>
+<h2 id="marking-text-in-your-own-exports">Marking text in your own exports</h2>
 <ol><li>Record the origin of each piece of text at the moment it is created. Do not try to infer it later.</li><li>Define one function that turns origins into a mark, and test every route to “unknown”.</li><li>Use the standard place that each file format offers. Do not invent a new field if a standard one exists.</li><li>Treat a failed write of the mark as an event that a person can see.</li></ol>
 <p>Article 50 does not fix one format for text. Metadata is one technically feasible technique, and a lawyer must confirm the scope for your case.</p>
-<h2 id="what-this-post-does-not-cover">What this post does not cover</h2>
+<h2 id="what-the-mark-cannot-do">What the mark cannot do</h2>
 <ul><li>It does not decide whether your AI use falls under Article 50. The scope, the exemptions and the dates need a lawyer.</li><li>It does not make a mark tamper-proof. Metadata can be edited.</li><li>It does not say how any given tool, for example a word processor, keeps custom properties after a save. Test that for your tools.</li></ul>
 <p>Sources: <a href="https://eur-lex.europa.eu/eli/reg/2024/1689/oj" rel="noopener noreferrer">Regulation (EU) 2024/1689 (AI Act), Article 50</a> · <a href="https://cv.iptc.org/newscodes/digitalsourcetype/" rel="noopener noreferrer">IPTC digital source type vocabulary</a>.</p>
 <p>This post describes an engineering approach. It is not legal advice.</p>

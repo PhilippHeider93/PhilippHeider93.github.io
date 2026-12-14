@@ -104,19 +104,17 @@ img, svg { max-width: 100%; }
 @media (max-width: 560px) { .logo-word { font-size: 17px; } .nav { gap: 18px; } .header-row { gap: 14px; } }
 @media (max-width: 400px) { .logo-word { display: none; } }
 
-/* ── home: the hero, text on the left and the ASCII portrait as its one visual ── */
+/* ── home: the hero, text on the left and the portrait as its one visual ── */
 .hero { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 32px 64px; align-items: center;
   padding-block: 72px 80px; border-bottom: 1px solid var(--line); }
 .hero h1 { font-size: var(--t-hero); line-height: 1.04; letter-spacing: -0.03em; margin-top: 20px; }
 .hero-lead { font-size: clamp(1.125rem, 1.02rem + .4vw, 1.3rem); line-height: 1.55; color: var(--ink); margin-top: 24px; max-width: 32em; }
 .hero-meta { margin-top: 16px; max-width: 36em; color: var(--ink-muted); font-size: 16px; }
 .hero-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 32px; }
-.hero-portrait { margin: 0 24px 0 0; font: 8.4px/1 var(--font-mono); letter-spacing: 0; color: var(--ink-body); white-space: pre; user-select: none; }
-.hero-portrait--dark, :root[data-theme="dark"] .hero-portrait--light { display: none; }
-:root[data-theme="dark"] .hero-portrait--dark { display: block; color: var(--ink-body); }
+.hero-photo { display: block; width: 320px; height: 320px; border-radius: 50%; margin-right: 24px; }
 @media (max-width: 860px) {
   .hero { grid-template-columns: 1fr; padding-block: 48px 56px; }
-  .hero-portrait { font-size: 5.6px; justify-self: start; margin: 0; }
+  .hero-photo { width: 200px; height: 200px; margin: 0; justify-self: start; }
 }
 @media (max-width: 480px) {
   .eyebrow { flex-direction: column; gap: 4px; }

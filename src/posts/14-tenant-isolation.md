@@ -122,7 +122,7 @@ it('answers not found when tenant A asks for a record of tenant B', async () => 
 });
 ```
 
-Two more checks guard the doors. First, the build fails when somebody adds a tenant-facing endpoint without an authorization guard. The check tests behaviour: a request without a session must be refused. Second, the list of known exceptions to that check may only get shorter. A new entry fails the build.
+Two more checks guard the doors. First, the build fails when somebody adds a tenant-facing endpoint without an authorization guard. The check tests behaviour: a request without a session must be refused. Second, an endpoint that must stay public, such as a health check, needs an explicit entry with a written reason.
 
 ### Keeping the two administrator roles apart
 
@@ -147,13 +147,13 @@ function allows(grants: Grant[], needed: string, platformOnly: boolean): boolean
 
 The cost of these tests is a second test tenant in every test setup. That cost is small compared with the failure that the tests prevent.
 
-## What this does not show
+## What tests cannot prove
 
 Many multi-tenant platforms keep all tenants in one shared database, with a tenant identifier on every record. Isolation then rests on application rules and tests. A separate database for each customer is a stronger boundary. It costs more to run, and it moves the risk to the provisioning of many databases. The rules above matter in both designs, and most in the shared one.
 
-Tests show that I found no hole where I looked. They do not show that none exists. This post reports no external test result, and I do not describe the details of my controls here. A control that I describe in a blog post is also one that an attacker can read.
+Tests show that I found no hole where I looked. They do not show that none exists. This post reports no external test result, and it describes patterns, not the details of my controls.
 
-## How to apply this in your own team
+## Checks for your own platform
 
 A regulated IT department can turn the failures above into a short review.
 

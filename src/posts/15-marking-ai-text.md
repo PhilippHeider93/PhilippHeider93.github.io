@@ -115,13 +115,13 @@ The export response carries this value, the download dialog says it in one sente
 
 Many teams also add a sentence about AI use to the document. The same rule applies there. The statement says that a named person is responsible for the review of the document. It never says that a review took place, because the system holds no record of one.
 
-## What an auditor or an IT team asks
+## Questions an auditor asks about the mark
 
 - **How do you know that "none" is true?** The answer is the rule above: the system writes "none" only when its records support it, and every doubtful case is "unknown".
 - **What happens when the mark cannot be written?** The file ships, and the response, the dialog and the audit record all say that the mark is missing.
 - **Does the mark also say that a person reviewed the text?** No. It says only how the text was made.
 
-## How to apply this in your organisation
+## Marking text in your own exports
 
 1. Record the origin of each piece of text at the moment it is created. Do not try to infer it later.
 2. Define one function that turns origins into a mark, and test every route to "unknown".
@@ -130,7 +130,7 @@ Many teams also add a sentence about AI use to the document. The same rule appli
 
 Article 50 does not fix one format for text. Metadata is one technically feasible technique, and a lawyer must confirm the scope for your case.
 
-## What this post does not cover
+## What the mark cannot do
 
 - It does not decide whether your AI use falls under Article 50. The scope, the exemptions and the dates need a lawyer.
 - It does not make a mark tamper-proof. Metadata can be edited.

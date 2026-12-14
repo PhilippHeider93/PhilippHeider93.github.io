@@ -95,13 +95,13 @@ Erasure at the end of the relationship is a separate path. A platform operator f
 - **Can you erase a named person?** The names are stored apart, so an administrator can erase them. The text stays.
 - **How long does the text stay?** Until the customer leaves the platform, and the customer security document says so.
 
-## What this post does not cover
+## Limits of this decision
 
 - It does not say that my decision is right for your product. It applies to my records and my customers.
 - It does not cover every erasure case, for example requests for data outside the audit trail.
 - It does not give a legal opinion on Article 17(3)(b). My reading is an engineer's reading.
 
-## How to apply this in your organisation
+## Handling a retention conflict in practice
 
 1. List the places where free text can enter a record that you must keep.
 2. Keep names and other identifiers in a table that you can erase, and let the record point to it.
