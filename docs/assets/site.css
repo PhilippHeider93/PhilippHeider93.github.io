@@ -113,8 +113,13 @@ img, svg { max-width: 100%; }
 .hero-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 32px; }
 .hero-portrait { position: relative; width: 320px; height: 320px; margin-right: 24px; }
 .hero-dots { display: block; width: 100%; height: 100%; overflow: visible; }
-/* The vapour canvas covers the window and lies behind all content (the page background is on the root). */
-.hero-vapour { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: -1; }
+/* The vapour canvas covers the window. Layer order without negative z-index (it renders the same in every
+   browser): the hero is its own stacking context, the canvas is its bottom layer, the text sits above it,
+   and the sections after the hero sit above the whole hero. */
+.hero { position: relative; z-index: 1; }
+.hero-vapour { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 0; }
+.hero-text { position: relative; z-index: 2; }
+.section { position: relative; z-index: 2; }
 .hero-portrait.is-dissolving .hero-dots { visibility: hidden; }
 .hero-dots--light .dp-bg { stroke: var(--line); stroke-width: 3; }
 .hero-dots--dark, :root[data-theme="dark"] .hero-dots--light { display: none; }
@@ -250,6 +255,14 @@ img, svg { max-width: 100%; }
 .cells > li { padding: 20px; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); display: grid; gap: 8px; align-content: start; margin: 0; }
 .cells h3 { font-size: 17px; line-height: 1.35; }
 .cells p { color: var(--ink-muted); font-size: 15.5px; }
+/* about: a timeline of roles and studies */
+.roles { list-style: none; padding: 0 !important; border-top: 1px solid var(--line); }
+.roles > li { display: grid; grid-template-columns: 9.5em minmax(0, 1fr); column-gap: 20px; padding-block: 16px; border-bottom: 1px solid var(--line); margin: 0; }
+.roles .r-when { font-family: var(--font-mono); font-size: 13px; color: var(--ink-muted); padding-top: 4px; font-variant-numeric: tabular-nums; }
+.roles h3 { font-size: 17px; line-height: 1.4; font-weight: 500; }
+.roles .r-org { color: var(--ink-muted); font-weight: 400; }
+.roles p { color: var(--ink-muted); font-size: 15.5px; margin-top: 4px; }
+@media (max-width: 640px) { .roles > li { grid-template-columns: 1fr; row-gap: 4px; } }
 .tags { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; padding: 0 !important; }
 .tags li { font-family: var(--font-mono); font-size: 12px; color: var(--ink-muted); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 2px 8px; margin: 0; }
 .certs { list-style: none; padding: 0 !important; border-top: 1px solid var(--line); }
