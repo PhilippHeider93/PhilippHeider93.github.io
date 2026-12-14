@@ -1,8 +1,11 @@
 // Scroll-driven dissolve of the halftone portrait on the home page.
-// Each dot rises, drifts and fades as the page scrolls down, and returns on the way back up:
-// the picture is a pure function of the scroll position. The static SVG stays in place at the
-// top of the page and without JavaScript. When the reader asks for reduced motion, the dots
-// only shrink and fade in place: no dot moves.
+// As the page scrolls down, the dots gather into a stream of vapour that rises above the head
+// and then drifts to the left; on the way back up, the stream flows back into the portrait.
+// A dot that has left the portrait floats in the window: its route is planned in window
+// coordinates at the moment of its release, so the stream stays in view below the header while
+// the hero scrolls away. The picture is a pure function of the scroll position. The static SVG
+// stays in place at the top of the page and without JavaScript. When the reader asks for reduced
+// motion, the dots only shrink and fade in place: no dot moves.
 (function () {
   'use strict';
 
@@ -10,16 +13,17 @@
   if (!wrap || !window.matchMedia) return;
   var reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
 
+  // The canvas covers the window and lies behind all content (see .hero-vapour in site.css).
   var canvas = document.createElement('canvas');
   canvas.className = 'hero-vapour';
   canvas.setAttribute('aria-hidden', 'true');
   var ctx = canvas.getContext('2d');
   if (!ctx) return;
   wrap.appendChild(canvas);
+  var header = document.querySelector('.header');
 
-  // The canvas reaches above and beside the portrait, so rising dots have room to travel.
-  var PAD_X = 0.15, PAD_TOP = 0.7;
   var BUCKETS = 12;
+  var WINDOW = 0.5;   // share of the scroll range over which one dot makes its whole journey
   var cache = {};
   var queued = false;
 
@@ -37,6 +41,7 @@
 
   // Reads the dots back from the SVG path: "m dx dy" moves to a dot's left edge,
   // and the two arcs of radius r that follow draw the dot and return to that edge.
+  // Coordinates are in the SVG's 0..1000 units.
   function dotsOf(mode) {
     if (cache[mode]) return cache[mode];
     var svg = wrap.querySelector('.hero-dots--' + mode);
@@ -50,11 +55,14 @@
       x += parseFloat(m[1]);
       y += parseFloat(m[2]);
       var r = parseFloat(m[3]);
-      var cx = x + r, cy = y;
-      // Dots near the top leave first; the noise keeps the front ragged, like vapour.
-      var start = 0.42 * (cy / 1000) + 0.3 * noise(i, 1);
-      dots.push({ x: cx, y: cy, r: r, start: start, rise: 0.25 + 0.55 * noise(i, 2),
-        drift: noise(i, 3) - 0.5, phase: noise(i, 4) * 6.2832 });
+      dots.push({
+        x: x + r, y: y, r: r,
+        // Dots near the top of the head leave first; the noise keeps the front ragged.
+        start: 0.34 * (y / 1000) + 0.16 * noise(i, 1),
+        spread: noise(i, 2) - 0.5, gather: noise(i, 3), rise: noise(i, 4),
+        band: noise(i, 5), reach: noise(i, 6),
+        phase: noise(i, 7) * 6.2832, wobble: 0.012 + noise(i, 8) * 0.03
+      });
       i += 1;
     }
     cache[mode] = {
@@ -65,16 +73,14 @@
     return cache[mode];
   }
 
-  function progress() {
-    var rect = wrap.getBoundingClientRect();
-    var top = rect.top + window.scrollY;
-    var start = Math.max(0, top - window.innerHeight * 0.55);
-    return clamp((window.scrollY - start) / (rect.height * 1.25), 0, 1);
-  }
-
   function draw() {
     queued = false;
-    var p = progress();
+    var rect = wrap.getBoundingClientRect();
+    var size = rect.width;
+    // The dissolve starts once the portrait is in view and lasts 1.5 portrait heights of scroll.
+    var start = Math.max(0, rect.top + window.scrollY - window.innerHeight * 0.55);
+    var span = size * 1.5;
+    var p = clamp((window.scrollY - start) / span, 0, 1);
     if (p <= 0) {
       wrap.classList.remove('is-dissolving');
       ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -84,24 +90,24 @@
     if (!set) return;
     wrap.classList.add('is-dissolving');
 
-    var size = wrap.clientWidth;
     var ratio = Math.min(window.devicePixelRatio || 1, 2);
-    var w = Math.round(canvas.clientWidth * ratio), h = Math.round(canvas.clientHeight * ratio);
+    var w = Math.round(window.innerWidth * ratio), h = Math.round(window.innerHeight * ratio);
     if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, w, h);
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
 
-    var k = size / 1000, ox = PAD_X * size, oy = PAD_TOP * size;
+    var k = size / 1000;
     var move = reduce.matches ? 0 : 1;
+    var ceiling = (header ? header.getBoundingClientRect().bottom : 0) + 18;
 
     // The disc fades out over the first part of the scroll.
-    var discAlpha = 1 - clamp(p / 0.6, 0, 1);
+    var discAlpha = 1 - clamp(p / 0.5, 0, 1);
     if (discAlpha > 0) {
       ctx.globalAlpha = discAlpha;
       ctx.fillStyle = set.disc;
       ctx.beginPath();
-      ctx.arc(ox + 500 * k, oy + 500 * k, 500 * k, 0, 6.2832);
+      ctx.arc(rect.left + 500 * k, rect.top + 500 * k, 500 * k, 0, 6.2832);
       ctx.fill();
     }
 
@@ -111,13 +117,28 @@
     var dots = set.dots;
     for (var i = 0; i < dots.length; i++) {
       var dot = dots[i];
-      var q = clamp((p - dot.start) / 0.28, 0, 1);
-      var e = q * q;
-      var alpha = Math.pow(1 - q, 1.5);
+      var t = clamp((p - dot.start) / WINDOW, 0, 1);
+      var alpha = 1 - t * t * t;
       if (alpha <= 0.02) continue;
-      var x = ox + dot.x * k + move * (dot.drift * 0.25 * size + Math.sin(e * 6 + dot.phase) * 0.02 * size) * e;
-      var y = oy + dot.y * k - move * dot.rise * size * e;
-      var r = dot.r * k * (1 - 0.5 * e);
+      var x = rect.left + dot.x * k, y = rect.top + dot.y * k;
+      if (t > 0 && move) {
+        // Where the dot was when it left the portrait: the portrait has scrolled on since then.
+        var top0 = rect.top + (window.scrollY - (start + dot.start * span));
+        var x0 = x, y0 = top0 + dot.y * k;
+        // Route in window coordinates: gather above the head, rise to a band below the header,
+        // then drift left along that band, rising a little more.
+        var gx = rect.left + (520 + dot.spread * 120) * k;
+        var x1 = x0 * 0.3 + gx * 0.7, y1 = y0 - (0.16 + 0.08 * dot.gather) * size;
+        var band = Math.max(ceiling + dot.band * 0.25 * size, top0 - (0.18 + 0.14 * dot.rise) * size);
+        var x2 = gx - 0.15 * size, y2 = band;
+        var x3 = rect.left - (2.1 + 0.6 * dot.reach) * size, y3 = Math.max(ceiling, band - (0.08 + 0.1 * dot.rise) * size);
+        var u = 1 - t, a = u * u * u, bq = 3 * u * u * t, c = 3 * u * t * t, dq = t * t * t;
+        x = a * x0 + bq * x1 + c * x2 + dq * x3;
+        y = a * y0 + bq * y1 + c * y2 + dq * y3;
+        // A sideways wobble that grows as the vapour travels.
+        y += Math.sin(t * 10 + dot.phase) * dot.wobble * size * t;
+      }
+      var r = dot.r * k * (1 - 0.4 * t);
       buckets[Math.min(BUCKETS - 1, Math.floor(alpha * BUCKETS))].push(x, y, r);
     }
     ctx.fillStyle = set.ink;
