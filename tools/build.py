@@ -426,7 +426,7 @@ def post_page(p: dict, by_slug: dict, total: int) -> str:
 {p['html']}
     </div>
     <aside class="author">
-      <p><strong>{SITE_NAME}</strong> improves processes with software and AI, and builds systems that hold up in production.
+      <p><strong>{SITE_NAME}</strong> is an engineer who understands complex problems and finds solutions to them, with software and AI.
       <a href="/about/">More about me</a>.</p>
     </aside>
     {read_next}
