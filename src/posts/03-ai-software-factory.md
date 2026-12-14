@@ -26,9 +26,9 @@ The agents do not start from a chat message. Each larger feature starts from a w
 
 Three more documents keep the work consistent over months:
 
-- **Architecture decisions** are recorded one by one, with the reason and the rejected options.
-- **Threat models** for the security boundaries change in the same pull request as the code that touches the boundary.
-- **One file of binding rules** tells every session how to write code, tests and comments in this project. Each new lesson becomes a rule there, with its reason.
+- Architecture decisions are recorded one by one, with the reason and the rejected options.
+- Threat models for the security boundaries change in the same pull request as the code that touches the boundary.
+- One file of binding rules tells every session how to write code, tests and comments in this project. Each new lesson becomes a rule there, with its reason.
 
 ## Five rules that keep the work reviewable
 

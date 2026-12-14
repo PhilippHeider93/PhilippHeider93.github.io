@@ -111,4 +111,4 @@ Step 1 looks trivial and is not. New models reject parameters that older models 
 
 ## What a score can claim
 
-A calibration claims that on the next document, the judge will miss about this many problems. Only data that the judge never saw can support that claim. So I fix the pass criteria before the run, leave the held-out set unread and use it for one decision.
+A calibration claims that on the next document, the judge will miss about this many problems. Only data that the judge never saw can support that claim. So fix the pass criteria before the run, leave the held-out set unread, and use it for one decision.

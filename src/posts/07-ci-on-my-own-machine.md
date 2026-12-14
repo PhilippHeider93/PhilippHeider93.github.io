@@ -21,7 +21,7 @@ A check can end in four ways:
 - **error:** the runner itself had a problem. Fix the runner, not the change.
 - **no status:** nothing ran.
 
-**No status means "not checked". It is never a pass.** This matters because some cases produce no status by design. For example, my runner does not run draft pull requests, and it writes "not run" for them. A reviewer who sees no red mark and merges may be merging untested code.
+**No status means "not checked". It is never a pass.** This matters because a missing result looks calm. A run can be lost when the runner is down or busy, and then the pull request shows no red mark at all. Draft pull requests are similar: my runner does not test them, and their status says "not run". A reviewer who sees no red mark and merges may be merging untested code.
 
 ## One shared machine, one lock
 
@@ -34,7 +34,7 @@ A merge changes the main branch. It does not change production. A separate scrip
 1. The commit is the current head of the main branch on the code host.
 2. CI verified exactly this commit as deployable.
 
-The script also writes the commit ID into the environment of the deployment. Once, I did this step by hand and forgot it. The new release ran but reported the old ID, so nobody could prove which code ran.
+The script also writes the commit ID into the environment of the deployment. Once, this step was skipped in a manual deploy. The new release ran but reported the old ID, so nobody could prove which code ran.
 
 ## A deploy is done when production says so
 

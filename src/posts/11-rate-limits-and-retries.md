@@ -24,7 +24,7 @@ So my layer multiplied the requests instead of adding patience. My retries wrapp
 
 A rate limit means that too many calls run at the same time, so the fix is to send fewer at once. I added a limit for each tenant: only a small number of model calls can run at once, for example 3. Other calls wait for a free slot.
 
-The limit lives in a shared store, because my calls run in several processes. A limit in the memory of one process limits nothing in the others. It is the same trap as [the Stop button in an earlier post](/posts/stop-buttons-and-background-workers/).
+The limit lives in a shared store, because my calls run in several processes. A limit in the memory of one process limits nothing in the others. It is the same trap as [the Stop button in another post](/posts/stop-buttons-and-background-workers/).
 
 ## Observation 3: the key of the limit is the design
 

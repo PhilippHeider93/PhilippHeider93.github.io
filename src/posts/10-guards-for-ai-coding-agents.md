@@ -16,7 +16,7 @@ I first wrote these rules as instructions for the agents. Then I moved them into
 
 In each development process, a guard looks at every outgoing AI call:
 
-- A chat call goes to a local proxy. The proxy uses a flat-rate subscription, so the call costs nothing extra.
+- A chat call goes to a local proxy, which has no cost for each call.
 - Every other paid call, for example embeddings or document parsing, is refused.
 - A refused call can pass only when an allowance is open. I open an allowance only after I approve a cost estimate, and I close it after the job.
 
