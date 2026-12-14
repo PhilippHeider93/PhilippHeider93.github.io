@@ -19,7 +19,7 @@ The platform uses the last design. One shared tenant database holds every tenant
 
 Row-level security (RLS) in the database can add a second layer. It would let the database refuse a query that lacks the tenant, even if the application forgot the filter. One filter that a developer must remember is a single point of failure. A review that looks for routes without the filter is a useful habit, and RLS catches what a review misses.
 
-!figure[tenant-flow] The tenant comes from the session, one query layer adds the filter, background jobs carry their tenant, and each tenant has its own data key.
+!figure[tenant-flow] The tenant comes from the session | Where the tenant ID comes from, and where it is applied
 
 ## Four ways a boundary fails
 

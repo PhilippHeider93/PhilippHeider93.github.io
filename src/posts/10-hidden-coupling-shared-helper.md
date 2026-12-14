@@ -32,7 +32,7 @@ A user reports a problem in one feature. A developer finds that the local copy o
 
 The fix was right, and it made the system worse.
 
-!figure[coupling] Before: three callers with three versions of one list. After: one shared list, and each caller checked again against it.
+!figure[coupling] One shared list instead of three copies | Where a sentence ends after an abbreviation, before and after the fix | The list entries are examples.
 
 ## My rule
 

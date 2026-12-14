@@ -67,7 +67,7 @@ async function runJob(store: SharedStore, jobId: string, steps: Step[]) {
 
 Two details matter. First, the web process must answer "stop requested", not "stopped". Only the worker knows when the job ended, and it reports that through the job status. Second, the worker can still use a local abort controller for the model call that runs at that moment. In the worker, a local controller is correct, because the worker owns the call.
 
-!figure[stop-flow] Before: the stop request reaches a process that does not run the job. After: the request goes through shared state, and the worker that owns the job reads it.
+!figure[stop-flow] The stop request must reach the process that runs the job | Where a click on Stop goes, before and after the change
 
 ## Lesson 2: a restart must not reset work that another process owns
 

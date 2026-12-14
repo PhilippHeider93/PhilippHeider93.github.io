@@ -41,7 +41,7 @@ This is the procedure that I use now:
 
 > **Caution:** A held-out set is *spent* when its result causes a change. After that, it is tuning data. A report that uses a spent set measures fit again.
 
-!figure[unseen-data] Many runs on the tuning set, one run on each held-out set. When a held-out set causes a change, it is spent and becomes tuning data.
+!figure[unseen-data] A held-out set counts once | How often each set is run while the judge is tuned. Each mark is one run | The number of tuning runs is an example.
 
 This rule has a real cost. Fresh examples with known answers take time to collect, and some ideas fail on the fresh set after a week of work. I accept that, because the alternative is a number that I cannot trust.
 

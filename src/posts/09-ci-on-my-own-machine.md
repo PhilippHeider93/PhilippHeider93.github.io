@@ -76,7 +76,7 @@ A merge changes the main branch. It does not change production. A separate scrip
 
 The deploy hook answers "200 OK", which means only "queued". The build can still fail, or the new container can restart in a loop. So a deploy is done only when the health endpoint of production reports the new commit ID with an uptime that climbs. A restart loop shows the new ID too, but its uptime starts at zero again and again.
 
-!figure[delivery] From pull request to production: each gate checks one thing, and "no status" stops the line like a failure.
+!figure[delivery] "No status" is not a pass | From pull request to production, each gate checks one thing
 
 ## Build once, promote the same artifact
 

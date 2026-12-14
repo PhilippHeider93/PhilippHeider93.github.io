@@ -21,7 +21,7 @@ There are three roles:
 - **One coordinator.** One session plans the work, gives tasks to the workers and collects their results. It is the only session that asks me a question.
 - **Me.** I decide what to build, and I approve each merge and each deploy.
 
-!figure[factory] Worker sessions do the work, the coordinator collects it, a fresh reviewer reads each change, and nothing reaches production without my approval.
+!figure[factory] Merge and deploy need my approval | Who does the work, who reviews it, and who decides
 
 ## The options I weighed
 

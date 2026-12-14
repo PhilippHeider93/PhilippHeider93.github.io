@@ -46,7 +46,7 @@ Google's SRE book warns about this in its [chapter on cascading failures](https:
 
 Run it again after each library update, because defaults change.
 
-!figure[retry-layers] Before: two retry layers multiply the requests for one call. After: one shared limit for each tenant controls how many calls run, and the library alone does the retries.
+!figure[retry-layers] Two retry layers multiply the requests | Requests that one rate-limited call can send, before and after the change | Three attempts in each layer.
 
 ### One key, and a direction for each failure
 
@@ -101,7 +101,7 @@ Build each request in this order:
 3. Parts that change at each step last, for example the state and the budget left.
 4. When you must trim the history, cut large blocks, so that most messages stay identical for many steps.
 
-!figure[cache-layout] The cache reads a request from the start until the first message that changed. Stable parts first, changing parts last.
+!figure[cache-layout] The cache reads up to the first change | Two orders of the same request. Teal parts are read from the cache | The sizes are not to scale.
 
 Run a control before you claim a gain. I expected more hits after I moved the changing parts of the system prompt to its end. The A/B run showed the same cache share with the switch on and off, because that part was already stable inside a turn. Without the control run, I would have reported a gain that did not exist.
 

@@ -209,12 +209,23 @@ def anatomy_head() -> str:
 
 
 def figure(fig_id: str, caption: str, number: int) -> str:
+    """A figure as an editorial graphic: the !figure line holds 'Title | Subtitle | Note'; title and subtitle are required."""
     path = SRC / 'figures' / f'{fig_id}.svg'
     if not path.exists():
         raise SystemExit(f'figure {fig_id}: no file src/figures/{fig_id}.svg')
     svg = path.read_text(encoding='utf-8').strip()
-    return (f'<figure class="fig"><div class="fig-frame">{svg}</div>'
-            f'<figcaption><b>Figure {number}.</b> {inline(caption)}</figcaption></figure>')
+    parts = [p.strip() for p in caption.split(' | ')]
+    if len(parts) not in (2, 3) or not all(parts):
+        raise SystemExit(f'figure {fig_id}: write the caption as "Title | Subtitle" or "Title | Subtitle | Note"')
+    title, sub = parts[0], parts[1]
+    note = f'<p class="fig-note">{inline(parts[2])}</p>' if len(parts) == 3 else ''
+    narrow_path = SRC / 'figures' / f'{fig_id}-narrow.svg'
+    if not narrow_path.exists():
+        raise SystemExit(f'figure {fig_id}: no phone layout src/figures/{fig_id}-narrow.svg (draw one in tools/figures.py)')
+    body = (f'<div class="fig-body fig-body--wide">{svg}</div>'
+            f'<div class="fig-body fig-body--narrow">{narrow_path.read_text(encoding="utf-8").strip()}</div>')
+    return (f'<figure class="fig" id="figure-{number}"><figcaption class="fig-head"><span class="fig-title">{inline(title)}</span>'
+            f'<span class="fig-sub">{inline(sub)}</span></figcaption>{body}{note}</figure>')
 
 
 def markdown(md: str) -> tuple[str, list[tuple[str, str]]]:

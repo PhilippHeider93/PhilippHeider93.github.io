@@ -3,8 +3,11 @@
 
     python3 tools/figures.py && python3 tools/build.py
 
-The SVGs use classes from site.css (.box, .box-accent, .t-label …), so they follow the light and dark theme.
-Teal marks the correct path; orange marks only "not checked", always with a word.
+The style follows editorial news graphics: no frames and no boxes, text set directly beside what it names,
+thin rules, numbered steps, one highlight colour. Title, subtitle and note are set in the page (the
+!figure line of the post), so the drawing carries only what it shows. The SVGs use classes from site.css,
+so they follow the light and dark theme. Teal marks the point of the figure; orange marks only
+"not checked" or a failure that looks like a pass, always with a word. Monospace only for literal values.
 """
 from __future__ import annotations
 
@@ -12,37 +15,53 @@ import html
 import pathlib
 
 OUT = pathlib.Path(__file__).resolve().parent.parent / 'src' / 'figures'
+W = 600  # the wide layout is drawn 600 units wide; the page shows it at most 600 px wide
+NW = 360  # the narrow layout, for phones: about one unit per pixel, so the text keeps its size
 
 
 class Fig:
-    def __init__(self, fid: str, w: int, h: int, title: str):
-        self.fid, self.w, self.h, self.title = fid, w, h, title
+    def __init__(self, fid: str, h: int, title: str, w: int = W):
+        self.fid, self.h, self.title, self.w = fid, h, title, w
         self.parts: list[str] = []
-
-    def text(self, x: float, y: float, s: str, cls: str = '', anchor: str = '') -> None:
-        a = f' text-anchor="{anchor}"' if anchor else ''
-        c = f' class="{cls}"' if cls else ''
-        self.parts.append(f'<text x="{x}" y="{y}"{c}{a}>{html.escape(s)}</text>')
-
-    def box(self, x: float, y: float, w: float, h: float, cls: str, label: str, *lines: tuple[str, str]) -> None:
-        """A box with a label and up to three lines; each line is (text, class)."""
-        self.parts.append(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="8" class="{cls}"/>')
-        self.text(x + 16, y + 26, label, 't-label')
-        for n, (s, c) in enumerate(lines):
-            self.text(x + 16, y + 48 + n * 19, s, c)
-
-    def arrow(self, d: str, kind: str = '') -> None:
-        cls = {'': 'ln', 'accent': 'ln-accent', 'signal': 'ln-signal', 'dashed': 'ln-dashed'}[kind]
-        marker = {'': 'a', 'accent': 'aa', 'signal': 'as', 'dashed': 'a'}[kind]
-        self.parts.append(f'<path d="{d}" class="{cls}" marker-end="url(#{self.fid}-{marker})"/>')
 
     def raw(self, s: str) -> None:
         self.parts.append(s)
 
+    def text(self, x: float, y: float, s: str, cls: str = '', anchor: str = '') -> None:
+        a = f' text-anchor="{anchor}"' if anchor else ''
+        c = f' class="{cls}"' if cls else ''
+        self.parts.append(f'<text x="{x:g}" y="{y:g}"{c}{a}>{html.escape(s)}</text>')
+
+    def node(self, x: float, y: float, label: str, *lines: tuple[str, str], label_cls: str = 't-label') -> None:
+        """A label with up to three lines under it; each line is (text, class). No box: the text is the node."""
+        self.text(x, y, label, label_cls)
+        for n, (s, c) in enumerate(lines):
+            self.text(x, y + 19 + n * 17, s, c or 't-small')
+
+    def head(self, x: float, y: float, w: float, s: str) -> None:
+        """A panel head: a short label over a thin rule, as in a table."""
+        self.text(x, y, s, 't-head')
+        self.raw(f'<line x1="{x:g}" y1="{y + 8:g}" x2="{x + w:g}" y2="{y + 8:g}" class="rule"/>')
+
+    def step(self, x: float, y: float, n: str, kind: str = '') -> None:
+        """A step number set in the text, centred on x; the order of the steps is the reading order."""
+        self.text(x, y + 5, n, 't-stepnum', 'middle')
+
+    def line(self, x1: float, y1: float, x2: float, y2: float, cls: str = 'ln') -> None:
+        self.raw(f'<line x1="{x1:g}" y1="{y1:g}" x2="{x2:g}" y2="{y2:g}" class="{cls}"/>')
+
+    def arrow(self, d: str, kind: str = '') -> None:
+        cls = {'': 'ln', 'accent': 'ln-accent', 'signal': 'ln-signal', 'dashed': 'ln-dashed'}[kind]
+        marker = {'': 'a', 'accent': 'aa', 'signal': 'as', 'dashed': 'a'}[kind]
+        self.raw(f'<path d="{d}" class="{cls}" marker-end="url(#{self.fid}-{marker})"/>')
+
+    def dot(self, x: float, y: float, r: float, cls: str) -> None:
+        self.raw(f'<circle cx="{x:g}" cy="{y:g}" r="{r:g}" class="{cls}"/>')
+
     def svg(self) -> str:
         def marker(name: str, cls: str) -> str:
-            return (f'<marker id="{self.fid}-{name}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" '
-                    f'markerUnits="userSpaceOnUse" orient="auto"><path d="M0 1 9 5 0 9z" class="{cls}"/></marker>')
+            return (f'<marker id="{self.fid}-{name}" viewBox="0 0 8 8" refX="7.5" refY="4" markerWidth="7" markerHeight="7" '
+                    f'markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0.5 8 4 0 7.5z" class="{cls}"/></marker>')
         defs = marker('a', 'arrow') + marker('aa', 'arrow-accent') + marker('as', 'arrow-signal')
         return (f'<svg viewBox="0 0 {self.w} {self.h}" role="img" aria-labelledby="{self.fid}-t">'
                 f'<title id="{self.fid}-t">{html.escape(self.title)}</title><defs>{defs}</defs>'
@@ -50,289 +69,673 @@ class Fig:
 
 
 def fails_loud() -> Fig:
-    f = Fig('fl', 720, 236, 'Before: an empty model reply shows as passed. After: the same reply shows as not checked, with its cause.')
-    for row, y in (('Before', 26), ('After', 150)):
-        f.text(0, y - 10, row, 't-small')
-        f.box(0, y, 196, 80, 'box-soft', 'Model reply', ('text: (empty)', ''), ('finish: length', ''))
-        f.arrow(f'M196 {y + 40} H244')
-        f.arrow(f'M444 {y + 40} H492', 'accent' if row == 'After' else 'signal')
-    f.box(248, 26, 196, 80, 'box', 'Parser', ('looks for a problem', ''), ('finds none', ''))
-    f.box(496, 26, 224, 80, 'box-signal', 'Screen', ('✓ Passed', 't-signal'), ('nobody checked the claim', 't-small'))
-    f.box(248, 150, 196, 80, 'box', 'Parser', ('checks the cause first', ''), ('abstained: truncated', 't-accent'))
-    f.box(496, 150, 224, 80, 'box-accent', 'Screen', ('Not checked', 't-accent'), ('the reply was cut (length)', 't-small'))
-    return f
-
-
-def unseen_data() -> Fig:
-    f = Fig('ud', 720, 250, 'Many runs on the tuning set. One run on each held-out set. A held-out set that causes a change is spent.')
-    f.arrow('M60 70 C60 22, 150 22, 150 66')
-    f.text(105, 18, 'many runs', 't-small', 'middle')
-    f.box(0, 72, 200, 92, 'box-soft', 'Tuning set', ('run, read errors,', ''), ('change the prompt', ''))
-    f.arrow('M200 118 H256')
-    f.box(260, 72, 200, 92, 'box-accent', 'Held-out set A', ('run one time', ''), ('report this score', 't-accent'))
-    f.arrow('M460 118 H516', 'dashed')
-    f.box(520, 72, 200, 92, 'box-accent', 'Held-out set B', ('unread until', ''), ('the next change', ''))
-    f.arrow('M360 166 C360 226, 100 226, 100 170', 'dashed')
-    f.text(230, 244, 'after a change: spent, now tuning data', 't-small', 'middle')
-    return f
-
-
-def unknown_states() -> Fig:
-    f = Fig('us', 720, 200, 'Three results with three shapes and three phrases, and a dashboard tile that shows not loaded instead of 0.')
-    f.text(0, 14, 'Three results, three shapes', 't-small')
-    f.raw('<circle cx="14" cy="48" r="8" class="dot-accent"/>')
-    f.text(36, 46, 'Checked · no problems', 't-label')
-    f.text(36, 66, 'the check ran and found nothing', 't-small')
-    f.raw('<rect x="3" y="98" width="23" height="20" rx="4" class="box"/>')
-    f.text(14.5, 113, '3', '', 'middle')
-    f.text(36, 106, 'Checked · 3 problems', 't-label')
-    f.text(36, 126, 'the check ran and found problems', 't-small')
-    f.raw('<circle cx="14" cy="168" r="8" class="box-dashed"/>')
-    f.text(36, 166, 'Not checked', 't-label t-signal')
-    f.text(36, 186, 'the check did not run: never green, never 0', 't-small')
-    f.raw('<line x1="396" y1="8" x2="396" y2="192" class="rule"/>')
-    f.text(420, 14, 'A tile that did not load', 't-small')
-    f.raw('<rect x="420" y="34" width="140" height="92" rx="10" class="box-soft"/>')
-    f.text(436, 58, 'Users this week', 't-small')
-    f.text(436, 104, '0', 't-big')
-    f.text(420, 150, 'invents a fact', 't-small')
-    f.raw('<rect x="580" y="34" width="140" height="92" rx="10" class="box-soft"/>')
-    f.text(596, 58, 'Users this week', 't-small')
-    f.text(596, 98, 'not loaded', 't-signal')
-    f.text(580, 150, 'says what happened', 't-small t-accent')
-    return f
-
-
-def number_readings() -> Fig:
-    f = Fig('nr', 720, 200, 'The written form 1,250 has two readings, 1250 and 1.25. The honest result is ambiguous until context decides.')
-    f.raw('<rect x="0" y="62" width="150" height="76" rx="8" class="box"/>')
-    f.text(16, 86, 'written', 't-small')
-    f.text(16, 122, '1,250', 't-big')
-    f.arrow('M150 92 L214 54')
-    f.arrow('M150 108 L214 146')
-    f.box(218, 18, 230, 68, 'box-soft', '1250', ('comma groups thousands', 't-small'))
-    f.box(218, 114, 230, 68, 'box-soft', '1.25', ('comma is a decimal mark', 't-small'))
-    f.arrow('M448 54 L500 90', 'accent')
-    f.arrow('M448 146 L500 110', 'accent')
-    f.box(504, 54, 216, 92, 'box-accent', 'Ambiguous', ('confirms nothing,', 't-small'), ('contradicts nothing', 't-small'))
-    return f
-
-
-def coupling() -> Fig:
-    f = Fig('cp', 720, 228, 'Before: three callers keep three different copies of one list. After: the callers share one list and each is checked again.')
-    callers = ['Sentence split', 'Fact IDs', 'Number check']
-    lists = ['e.g. · i.e. · Dr.', 'e.g. · Dr. · Fig.', 'Dr. · z. B.']
-    f.text(0, 14, 'Before', 't-small')
-    f.text(400, 14, 'After', 't-small')
-    for n, (c, l) in enumerate(zip(callers, lists)):
-        y = 28 + n * 66
-        f.raw(f'<rect x="0" y="{y}" width="150" height="52" rx="8" class="box"/>')
-        f.text(16, y + 31, c, 't-label')
-        f.raw(f'<line x1="150" y1="{y + 26}" x2="170" y2="{y + 26}" class="ln"/>')
-        f.raw(f'<rect x="170" y="{y + 6}" width="176" height="40" rx="6" class="box-soft"/>')
-        f.text(184, y + 31, l, 't-small')
-        f.raw(f'<rect x="400" y="{y}" width="160" height="52" rx="8" class="box"/>')
-        f.text(416, y + 23, c, 't-label')
-        f.text(416, y + 42, '✓ checked again', 't-small t-accent')
-        f.arrow(f'M560 {y + 26} L604 {94 + n * 12}', 'accent')
-    f.raw('<line x1="372" y1="8" x2="372" y2="220" class="rule"/>')
-    f.box(608, 74, 112, 72, 'box-accent', 'One list', ('shared', 't-small'))
-    return f
-
-
-def stop_flow() -> Fig:
-    f = Fig('sf', 720, 262, 'Before: the stop request reaches a web process that does not run the job. After: it goes through a shared store, and the worker that owns the job reads it.')
-    for row, y in (('Before', 24), ('After', 152)):
-        f.text(0, y - 8, row, 't-small')
-        f.box(0, y, 124, 68, 'box-soft', 'Browser', ('clicks Stop', 't-small'))
-        f.arrow(f'M124 {y + 34} H160')
-    f.box(164, 24, 180, 68, 'box', 'Web process', ('map of jobs: empty', 't-small'))
-    f.text(164, 112, 'answers: stopped', 't-signal')
-    f.raw('<line x1="344" y1="58" x2="546" y2="58" class="ln-dashed"/>')
-    f.text(445, 63, '×', 't-label t-signal', 'middle')
-    f.box(546, 24, 174, 68, 'box-signal', 'Worker process', ('job continues', 't-signal'))
-    f.box(164, 152, 180, 68, 'box', 'Web process', ('writes stop:job-42', 't-small'))
-    f.arrow('M344 186 H376')
-    f.box(380, 152, 130, 68, 'box-soft', 'Shared store', ('stop:job-42', 't-small'))
-    f.arrow('M510 186 H542', 'accent')
-    f.box(546, 152, 174, 68, 'box-accent', 'Worker process', ('reads it, stops', 't-accent'))
-    f.text(164, 242, 'answers: stop requested', 't-accent')
-    return f
-
-
-def tenant_flow() -> Fig:
-    f = Fig('tf', 720, 214, 'A request takes its tenant from the session, one query layer adds the tenant filter, jobs carry their tenant, and each tenant has its own key.')
-    f.box(0, 20, 150, 72, 'box-soft', 'Request', ('session: tenant A', 't-small'))
-    f.arrow('M150 56 H182')
-    f.box(186, 20, 170, 72, 'box', 'Tenant rule', ('from the session', 't-small'))
-    f.arrow('M356 56 H388')
-    f.box(392, 20, 160, 72, 'box-accent', 'Query layer', ('adds tenant = A', 't-small'))
-    f.arrow('M552 56 H584', 'accent')
-    f.raw('<rect x="588" y="12" width="132" height="190" rx="10" class="box"/>')
-    f.text(604, 34, 'Database', 't-small')
-    f.raw('<rect x="600" y="44" width="108" height="66" rx="6" class="box-accent"/>')
-    f.text(612, 70, 'Tenant A', 't-label')
-    f.text(612, 92, 'key A', 't-small t-accent')
-    f.raw('<rect x="600" y="122" width="108" height="66" rx="6" class="box-dashed"/>')
-    f.text(612, 148, 'Tenant B', 't-small')
-    f.text(612, 170, 'key B', 't-small')
-    f.arrow('M75 92 V160 H182')
-    f.box(186, 126, 170, 72, 'box-soft', 'Job queue', ('carries tenant A', 't-small'))
-    f.arrow('M356 162 H388')
-    f.box(392, 126, 160, 72, 'box', 'Worker', ('uses that ID only', 't-small'))
-    f.arrow('M472 126 V96')
+    f = Fig('fl', 214, 'An empty model reply, finish reason length, goes to two parsers. The old parser finds no problem and the screen shows passed: '
+            'nobody checked the claim. The new parser checks the cause first, records abstained: truncated, and the screen shows not checked.')
+    f.node(0, 98, 'Model reply', ('text: (empty)', 't-code'), ('finish: length', 't-code'))
+    f.dot(128, 104, 3, 'dot-ink')
+    f.arrow('M128 104 H140 Q148 104 148 96 V48 Q148 40 156 40 H176')
+    f.arrow('M128 104 H140 Q148 104 148 112 V160 Q148 168 156 168 H176')
+    f.text(184, 14, 'Old parser', 't-head')
+    f.node(184, 40, 'Looks for a problem', ('finds none', ''))
+    f.arrow('M358 36 H388', 'signal')
+    f.node(398, 40, '✓ Passed', ('nobody checked the claim', ''), label_cls='t-label t-signal')
+    f.text(184, 142, 'New parser', 't-head')
+    f.node(184, 168, 'Checks the cause first', ('abstained: truncated', 't-code t-accent'))
+    f.arrow('M358 164 H388', 'accent')
+    f.node(398, 168, 'Not checked', ('the reply was cut (length)', ''), label_cls='t-label t-accent')
     return f
 
 
 def effort_range() -> Fig:
-    f = Fig('er', 720, 234, 'Illustrative output tokens per verdict for four effort settings: no setting mean 70, range 35 to 150; automatic 60, 35 to 115; '
+    f = Fig('er', 222, 'Illustrative output tokens per verdict for four effort settings: no thinking setting mean 70, range 35 to 150; automatic 60, 35 to 115; '
             'automatic with low effort 45, 40 to 50; automatic with medium effort 70, 40 to 130. Every call of each setting was correct.')
-    x0, scale = 230, 470 / 160
-    f.text(0, 14, 'Output tokens per verdict \u00b7 illustrative values \u00b7 all correct', 't-small')
+    x0, scale = 190, 400 / 160
     for t in (0, 40, 80, 120, 160):
         x = x0 + t * scale
-        f.raw(f'<line x1="{x:.1f}" y1="30" x2="{x:.1f}" y2="206" class="rule"/>')
-        f.text(round(x, 1), 226, str(t), 't-small', 'middle')
-    rows = [('No setting', 70, 35, 150), ('Automatic', 60, 35, 115), ('Automatic, low', 45, 40, 50), ('Automatic, medium', 70, 40, 130)]
+        f.line(x, 6, x, 190, 'grid' if t else 'base')
+        f.text(x, 210, str(t), 't-axis', 'middle')
+    rows = [('No thinking setting', 70, 35, 150), ('Automatic', 60, 35, 115), ('Automatic, low', 45, 40, 50), ('Automatic, medium', 70, 40, 130)]
     for i, (label, mean, lo, hi) in enumerate(rows):
-        y = 52 + i * 46
+        y = 26 + i * 46
         best = label == 'Automatic, low'
-        f.text(0, y, label, 't-label')
-        f.text(0, y + 18, f'mean {mean} \u00b7 {lo} to {hi}', 't-small t-accent' if best else 't-small')
-        f.raw(f'<line x1="{x0 + lo * scale:.1f}" y1="{y - 5}" x2="{x0 + hi * scale:.1f}" y2="{y - 5}" '
-              f'class="{"ln-accent" if best else "ln"}" stroke-linecap="round"/>')
-        f.raw(f'<circle cx="{x0 + mean * scale:.1f}" cy="{y - 5}" r="5.5" class="{"dot-accent" if best else "dot-muted"}"/>')
-    return f
-
-
-def cache_layout() -> Fig:
-    f = Fig('cl', 720, 200, 'Two ways to order one request. Stable parts first: the cache reads everything up to the changing state. '
-            'Changing part first: the cache stops at the first message, and nothing is read.')
-    parts = [('System prompt', 130), ('Tools', 70), ('History 1', 84), ('History 2', 84), ('History 3', 84), ('State, budget', 118), ('New message', 106)]
-    def row(y: int, order: list, cached: int, title: str, note: str, note_cls: str) -> None:
-        f.text(0, y - (34 if cached else 16), title, 't-small')
-        x = 0
-        for n, (name, w) in enumerate(order):
-            cls = 'box-accent' if n < cached else ('box-dashed' if n == 0 else 'box-soft')
-            f.raw(f'<rect x="{x}" y="{y}" width="{w}" height="46" rx="6" class="{cls}"/>')
-            f.text(x + w / 2, y + 28, name, 't-small', 'middle')
-            x += w + 4
-        if cached:
-            end = sum(w + 4 for _, w in order[:cached]) - 4
-            f.raw(f'<path d="M0 {y - 8} V{y - 14} H{end} V{y - 8}" class="ln-accent"/>')
-        f.text(0 if not cached else 0, y + 68, note, note_cls)
-    row(44, parts, 5, 'Stable parts first', '', '')
-    f.text(0, 18 + 14, '', '')
-    f.text(250, 24, 'read from the cache', 't-small t-accent', 'middle')
-    f.text(612, 24, 'sent new', 't-small', 'middle')
-    changing_first = [parts[5], parts[0], parts[1], parts[2], parts[3], parts[4], parts[6]]
-    row(140, changing_first, 0, 'The part that changes first', 'the first message changed, so the cache reads nothing', 't-small')
-    return f
-
-
-def retry_layers() -> Fig:
-    f = Fig('rl', 720, 236, 'Before: my retry layer wrapped the library retries, so the attempts multiply: three tries in each layer send nine requests. '
-            'After: one shared limit for each tenant, and only the library retries, as the server asks.')
-    for row, y in (('Before', 26), ('After', 146)):
-        f.text(0, y - 10, row, 't-small')
-        f.arrow(f'M150 {y + 34} H178')
-        f.arrow(f'M352 {y + 34} H380')
-        f.arrow(f'M544 {y + 34} H572', 'signal' if row == 'Before' else 'accent')
-    f.box(0, 26, 150, 68, 'box-soft', 'One call', ('from a job', 't-small'))
-    f.box(182, 26, 170, 68, 'box', 'My retry layer', ('tries again', 't-small'))
-    f.box(384, 26, 160, 68, 'box', 'Library retry', ('tries again', 't-small'))
-    f.box(576, 26, 144, 68, 'box-signal', 'Provider', ('3 \u00d7 3 = 9 requests', 't-small t-signal'))
-    f.box(0, 146, 150, 68, 'box-soft', 'Tenant A', ('all its calls', 't-small'))
-    f.box(182, 146, 170, 68, 'box-accent', 'Shared limit', ('a few in flight', 't-accent'))
-    f.box(384, 146, 160, 68, 'box', 'Library retry', ('waits as asked', 't-small'))
-    f.box(576, 146, 144, 68, 'box-accent', 'Provider', ('less load', 't-accent'))
-    return f
-
-
-def factory() -> Fig:
-    f = Fig('sw', 720, 236, 'I decide and approve. A coordinator plans and assigns work to several lanes. Each change gets a blind review, '
-            'changes ship together in a release train, and nothing reaches production without my go.')
-    f.box(0, 16, 150, 68, 'box-accent', 'Me', ('decide, approve', 't-small'))
-    f.box(0, 140, 150, 76, 'box', 'Coordinator', ('plans, assigns,', 't-small'), ('collects', 't-small'))
-    f.arrow('M60 136 V88')
-    f.arrow('M90 88 V136', 'accent')
-    f.text(54, 116, 'questions', 't-small', 'end')
-    f.text(96, 116, 'decisions', 't-small t-accent')
-    for n, label in enumerate(('Lane 1', 'Lane 2', 'Lane n')):
-        y = 128 + n * 34
-        f.raw(f'<rect x="180" y="{y}" width="160" height="28" rx="6" class="box-soft"/>')
-        f.text(192, y + 19, f"{label} + handover", 't-small')
-    f.arrow('M150 178 H176')
-    f.arrow('M340 178 H366')
-    f.box(370, 140, 160, 76, 'box', 'Blind review', ('reads only', 't-small'), ('the change', 't-small'))
-    f.arrow('M530 178 H566')
-    f.box(570, 140, 150, 76, 'box', 'Release train', ('full suite,', 't-small'), ('one time', 't-small'))
-    f.box(570, 16, 150, 68, 'box-accent', 'Production', ('only with my go', 't-small t-accent'))
-    f.arrow('M645 136 V88', 'accent')
-    f.raw('<path d="M150 50 H566" class="ln-dashed"/>')
-    f.text(358, 44, 'go for each release', 't-small t-accent', 'middle')
-    return f
-
-
-def delivery() -> Fig:
-    f = Fig('dl', 720, 244, 'Check: a local runner tests each pull request merged with its target; the result is success, failure, error or no status, '
-            'and no status means not checked. Deploy: only the verified head of main, and done only when production reports it.')
-    f.text(0, 12, 'Check', 't-small')
-    f.box(0, 22, 124, 68, 'box-soft', 'Pull request', ('from a lane', 't-small'))
-    f.arrow('M124 56 H150')
-    f.box(154, 22, 164, 68, 'box', 'Local runner', ('merged with target', 't-small'))
-    f.arrow('M318 56 H340')
-    chips = [('success', 'box-accent', 't-small t-accent'), ('failure: the change', 'box', 't-small'),
-             ('error: the runner', 'box', 't-small'), ('no status: not checked', 'box-dashed', 't-small t-signal')]
-    for n, (label, cls, tcls) in enumerate(chips):
-        x, y = 344 + (n % 2) * 190, 22 + (n // 2) * 38
-        f.raw(f'<rect x="{x}" y="{y}" width="184" height="30" rx="6" class="{cls}"/>')
-        f.text(x + 10, y + 20, label, tcls)
-    f.text(0, 136, 'Deploy', 't-small')
-    f.box(0, 146, 124, 76, 'box-soft', 'Main branch', ('merge \u2260', 't-small'), ('deploy', 't-small'))
-    f.arrow('M124 184 H150')
-    f.box(154, 146, 164, 76, 'box', 'Deploy script', ('only the verified', 't-small'), ('head of main', 't-small'))
-    f.arrow('M318 184 H340', 'accent')
-    f.box(344, 146, 184, 76, 'box-accent', 'Production', ('reports the new ID,', 't-small t-accent'), ('uptime climbs', 't-small t-accent'))
-    f.arrow('M528 184 H550')
-    f.box(554, 146, 166, 76, 'box', 'Record', ('deploy recorded', 't-small'), ('on the code host', 't-small'))
+        f.text(0, y, label, 't-label t-accent' if best else 't-label')
+        f.text(0, y + 18, f'mean {mean}, {lo} to {hi}', 't-small t-accent' if best else 't-small')
+        f.raw(f'<line x1="{x0 + lo * scale:g}" y1="{y + 2}" x2="{x0 + hi * scale:g}" y2="{y + 2}" class="{"range-accent" if best else "range"}"/>')
+        f.dot(x0 + mean * scale, y + 2, 5, 'dot-accent' if best else 'dot-muted')
     return f
 
 
 def follow_vs_right() -> Fig:
-    f = Fig('fr', 720, 262, 'Illustrative values for one model and its successor. Claims with a source mark: older model 96 of 100, '
+    f = Fig('fr', 214, 'Illustrative values for one model and its successor. Claims with a source mark: older model 96 of 100, '
             'newer model 76 of 100. Sentences that their source fully supports: older model 70 of 100, newer model 90 of 100.')
-    x0, scale = 150, 520 / 100
-    f.text(0, 14, 'Share of sentences, illustrative values \u00b7 teal marks the better value of each measure', 't-small')
+    x0, scale = 150, 400 / 100
     for t in (0, 25, 50, 75, 100):
         x = x0 + t * scale
-        f.raw(f'<line x1="{x:.1f}" y1="34" x2="{x:.1f}" y2="236" class="rule"/>')
-        f.text(round(x, 1), 254, f'{t} %', 't-small', 'middle')
-    groups = [('Claims with a source mark', [('Older model', 96), ('Newer model', 76)]),
-              ('Sentences fully supported', [('Older model', 70), ('Newer model', 90)])]
-    y = 52
-    for title, rows in groups:
+        f.line(x, 30, x, 184, 'grid' if t else 'base')
+        f.text(x, 202, f'{t} %' if t == 100 else str(t), 't-axis', 'end' if t == 100 else 'middle')
+    groups = [('Claims with a source mark', [('Older model', 96), ('Newer model', 76)], 16),
+              ('Sentences fully supported', [('Older model', 70), ('Newer model', 90)], 104)]
+    for title, rows, y in groups:
         f.text(x0, y, title, 't-label')
         best = max(v for _, v in rows)
-        for label, v in rows:
-            y += 26
-            f.text(0, y + 5, label, 't-small')
-            cls = 'dot-accent' if v == best else 'dot-muted'
-            f.raw(f'<rect x="{x0}" y="{y - 9}" width="{v * scale:.1f}" height="16" rx="3" class="{cls}"/>')
-            f.text(round(x0 + v * scale + 8, 1), y + 5, f'{v}', 't-small t-accent' if v == best else 't-small')
-        y += 46
+        for n, (label, v) in enumerate(rows):
+            yy = y + 14 + n * 26
+            win = v == best
+            f.text(0, yy + 13, label, 't-small')
+            f.raw(f'<rect x="{x0}" y="{yy}" width="{v * scale:g}" height="18" class="{"bar-accent" if win else "bar"}"/>')
+            f.text(x0 + v * scale + 6, yy + 13, str(v), 't-small t-accent' if win else 't-small')
     return f
 
+
+def unseen_data() -> Fig:
+    f = Fig('ud', 194, 'Each mark is one run. The tuning set is run many times: run, read the errors, change the prompt. Held-out set A is run once, '
+            'and that score is reported. Held-out set B stays unread until the next change. After a change, set A is spent and becomes tuning data.')
+    cols = [(0, 'Tuning set', 14, 'many runs', ('run, read the errors,', ''), ('change the prompt', '')),
+            (210, 'Held-out set A', 1, 'one run', ('report this score', 't-small t-accent'),),
+            (410, 'Held-out set B', 0, 'no run yet', ('unread until the next change', ''),)]
+    for x, name, runs, first, *rest in cols:
+        f.head(x, 14, 180 if x < 410 else 190, name)
+        for r in range(runs):
+            f.raw(f'<rect x="{x + r * 8}" y="38" width="3" height="20" class="{"bar-accent" if runs == 1 else "bar"}"/>')
+        if not runs:
+            f.line(x + 1.5, 38, x + 1.5, 58, 'mark-empty')
+        f.node(x, 84, first, *rest, label_cls='t-label t-accent' if runs == 1 else 't-label')
+    f.arrow('M230 132 V160 Q230 168 222 168 H48 Q40 168 40 160 V140', 'dashed')
+    f.text(48, 186, 'after a change: set A is spent and becomes tuning data', 't-small')
+    return f
+
+
+def number_readings() -> Fig:
+    f = Fig('nr', 172, 'The written form 1,250 has two readings, 1250 and 1.25. The honest result is ambiguous until context decides.')
+    f.text(0, 62, 'written', 't-small')
+    f.text(0, 100, '1,250', 't-big')
+    f.arrow('M112 82 L206 44')
+    f.arrow('M112 96 L206 132')
+    f.node(214, 44, '1250', ('the comma groups thousands', ''), label_cls='t-num')
+    f.node(214, 132, '1.25', ('the comma is a decimal mark', ''), label_cls='t-num')
+    f.arrow('M402 44 L452 80', 'accent')
+    f.arrow('M402 132 L452 96', 'accent')
+    f.node(460, 82, 'Ambiguous', ('confirms nothing,', ''), ('contradicts nothing', ''), label_cls='t-label t-accent')
+    return f
+
+
+def unknown_states() -> Fig:
+    f = Fig('us', 190, 'Three results with three shapes and three phrases, and a dashboard tile that shows not loaded instead of 0.')
+    f.dot(8, 30, 7, 'dot-accent')
+    f.node(28, 35, 'Checked, no problems', ('the check ran and found nothing', ''))
+    f.raw('<rect x="0.5" y="80.5" width="16" height="16" class="tile"/>')
+    f.text(8.5, 93, '3', 't-small t-ink', 'middle')
+    f.node(28, 93, 'Checked, 3 problems', ('the check ran and found problems', ''))
+    f.dot(8, 146, 7, 'mark-dashed')
+    f.node(28, 151, 'Not checked', ('never green, never 0', ''), label_cls='t-label t-signal')
+    f.line(318, 6, 318, 184, 'grid')
+    f.text(342, 14, 'A tile that did not load', 't-head')
+    for x, value, cls, note, ncls in ((342, '0', 't-big', 'invents a fact', 't-small t-signal'),
+                                      (474, 'not loaded', 't-label t-signal', 'says what happened', 't-small t-accent')):
+        f.raw(f'<rect x="{x + 0.5}" y="34.5" width="114" height="84" class="tile"/>')
+        f.text(x + 12, 56, 'Users this week', 't-small')
+        f.text(x + 12, 100 if cls == 't-big' else 96, value, cls)
+        f.text(x, 142, note, ncls)
+    return f
+
+
+def coupling() -> Fig:
+    f = Fig('cp', 198, 'Before: three callers keep three different copies of one list. After: the callers share one list and each is checked again.')
+    callers = ['Sentence split', 'Fact IDs', 'Number check']
+    lists = ['e.g.  i.e.  Dr.', 'e.g.  Dr.  Fig.', 'Dr.  z. B.']
+    f.head(0, 14, 270, 'Before: a copy in each caller')
+    f.head(320, 14, 280, 'After: one list')
+    for n, (c, l) in enumerate(zip(callers, lists)):
+        y = 56 + n * 52
+        f.node(0, y, c, (l, 't-code'))
+        f.node(320, y, c, ('✓ checked again', 't-small t-accent'))
+        f.line(436, y - 5, 452, y - 5, 'ln-accent')
+    f.line(452, 51, 452, 155, 'ln-accent')
+    f.arrow('M452 103 H496', 'accent')
+    f.node(506, 108, 'One list', ('shared by all', ''), label_cls='t-label t-accent')
+    return f
+
+
+def stop_flow() -> Fig:
+    f = Fig('sf', 232, 'Before: the stop request reaches a web process that does not run the job. After: it goes through a shared store, and the worker that owns the job reads it.')
+    f.head(0, 14, W, 'Before')
+    f.node(0, 50, 'Browser', ('clicks Stop', ''))
+    f.arrow('M80 46 H140')
+    f.node(150, 50, 'Web process', ('map of jobs: empty', ''), ('answers: stopped', 't-small t-signal'))
+    f.raw('<line x1="290" y1="46" x2="430" y2="46" class="ln-dashed"/>')
+    f.text(360, 51, '×', 't-label t-signal', 'middle')
+    f.node(440, 50, 'Worker process', ('job continues', 't-small t-signal'))
+    f.head(0, 132, W, 'After')
+    f.node(0, 168, 'Browser', ('clicks Stop', ''))
+    f.arrow('M80 164 H140')
+    f.node(150, 168, 'Web process', ('writes stop:job-42', ''), ('answers: stop requested', 't-small t-accent'))
+    f.arrow('M266 164 H296')
+    f.node(306, 168, 'Shared store', ('stop:job-42', 't-code'))
+    f.arrow('M410 164 H430', 'accent')
+    f.node(440, 168, 'Worker process', ('reads it, stops', 't-small t-accent'))
+    return f
+
+
+def tenant_flow() -> Fig:
+    f = Fig('tf', 196, 'A request takes its tenant from the session, one query layer adds the tenant filter, jobs carry their tenant, and each tenant has its own key.')
+    f.step(9, 32, '1')
+    f.node(24, 37, 'Request', ('session: tenant A', ''))
+    f.arrow('M126 32 H146')
+    f.step(159, 32, '2')
+    f.node(174, 37, 'Tenant rule', ('from the session', ''))
+    f.arrow('M276 32 H296')
+    f.step(309, 32, '3')
+    f.node(324, 37, 'Query layer', ('adds tenant = A', 't-small t-accent'))
+    f.arrow('M428 32 H448', 'accent')
+    f.head(458, 14, 142, 'Database')
+    f.raw('<rect x="458" y="34" width="10" height="10" class="bar-accent"/>')
+    f.node(476, 44, 'Tenant A', ('key A', 't-small t-accent'))
+    f.raw('<rect x="458.5" y="94.5" width="9" height="9" class="tile"/>')
+    f.node(476, 104, 'Tenant B', ('key B', ''), label_cls='t-small t-ink')
+    f.arrow('M40 60 V150 Q40 158 48 158 H146')
+    f.node(174, 156, 'Job queue', ('carries tenant A', ''))
+    f.arrow('M276 152 H296')
+    f.node(324, 156, 'Worker', ('uses that ID only', ''))
+    f.arrow('M352 134 V68')
+    return f
+
+
+def retry_layers() -> Fig:
+    f = Fig('rl', 196, 'Before: my retry layer wrapped the library retries, so the attempts multiply: three tries in each layer send nine requests. '
+            'After: one shared limit for each tenant, and only the library retries, as the server asks: up to three requests.')
+    f.head(0, 14, W, 'Before')
+    f.node(0, 50, 'One call', ('from a job', ''))
+    f.arrow('M76 46 H122')
+    f.node(132, 50, 'My retry layer', ('3 tries', ''))
+    f.arrow('M250 46 H282')
+    f.node(292, 50, 'Library retry', ('3 tries for each', ''))
+    f.arrow('M410 46 H442', 'signal')
+    for n in range(9):
+        f.dot(458 + (n % 3) * 14, 36 + (n // 3) * 14, 4.5, 'dot-signal')
+    f.node(508, 50, '9 requests', ('to the provider', ''), label_cls='t-label t-signal')
+    f.head(0, 114, W, 'After')
+    f.node(0, 150, 'Tenant A', ('all its calls', ''))
+    f.arrow('M76 146 H122', 'accent')
+    f.node(132, 150, 'Shared limit', ('a few in flight', 't-small t-accent'), label_cls='t-label t-accent')
+    f.arrow('M250 146 H282')
+    f.node(292, 150, 'Library retry', ('waits as asked', ''))
+    f.arrow('M410 146 H442')
+    for n in range(3):
+        f.dot(458 + n * 14, 146, 4.5, 'dot-muted')
+    f.node(508, 150, 'up to 3', ('requests to the provider', ''))
+    return f
+
+
+def cache_layout() -> Fig:
+    f = Fig('cl', 206, 'Two ways to order one request. Stable parts first: the cache reads everything up to the changing state. '
+            'Changing part first: the cache stops at the first message, and nothing is read.')
+    parts = [('System prompt', 108), ('Tools', 58), ('History 1', 70), ('History 2', 70), ('History 3', 70), ('State, budget', 98), ('New message', 90)]
+    def row(y: int, order: list, cached: int) -> int:
+        x = 0
+        for n, (name, w) in enumerate(order):
+            if n < cached:
+                cls, tcls = 'seg-accent', 't-on-accent'
+            elif name == 'State, budget' and not cached:
+                cls, tcls = 'seg-dashed', 't-small t-ink'
+            else:
+                cls, tcls = 'seg', 't-small t-ink'
+            f.raw(f'<rect x="{x}" y="{y}" width="{w}" height="32" class="{cls}"/>')
+            f.text(x + w / 2, y + 20, name, tcls, 'middle')
+            x += w + 4
+        return sum(w + 4 for _, w in order[:cached]) - 4
+    f.text(0, 14, 'Stable parts first', 't-head')
+    end = row(26, parts, 5)
+    f.raw(f'<path d="M0.5 64 V70 H{end - 0.5} V64" class="ln-accent"/>')
+    f.text(end / 2, 88, 'read from the cache', 't-small t-accent', 'middle')
+    f.text(end + 4 + (W - end - 4) / 2, 88, 'sent new', 't-small', 'middle')
+    f.text(0, 126, 'The part that changes first', 't-head')
+    row(138, [parts[5], *parts[:5], parts[6]], 0)
+    f.text(0, 196, 'the first part changed, so the cache reads nothing', 't-small')
+    return f
+
+
+def factory() -> Fig:
+    f = Fig('sw', 220, 'I decide and approve. A coordinator plans the work and gives tasks to worker sessions. Each change gets a blind review, '
+            'finished changes go out together in one release batch, and nothing reaches production without my approval.')
+    f.node(0, 30, 'Me', ('decide, approve', ''))
+    f.node(474, 30, 'Production', ('only with my approval', 't-small t-accent'), label_cls='t-label t-accent')
+    f.raw('<path d="M120 26 H462" class="ln-dashed"/>')
+    f.text(291, 18, 'my approval for each merge and deploy', 't-small t-accent', 'middle')
+    f.arrow('M8 140 V70')
+    f.arrow('M22 70 V140', 'accent')
+    f.text(34, 100, 'questions', 't-small')
+    f.text(34, 117, 'decisions', 't-small t-accent')
+    flow = [(0, '1', 'Coordinator', [('plans, gives tasks,', ''), ('collects', '')]),
+            (150, '2', 'Worker sessions', [('one task each,', ''), ('a handover file', '')]),
+            (300, '3', 'Blind review', [('a fresh session reads', ''), ('only the change', '')]),
+            (450, '4', 'Release batch', [('full test suite', ''), ('once on the batch', '')])]
+    for x, n, label, lines in flow:
+        f.step(x + 9, 164, n)
+        f.node(x + 24, 169, label, *lines)
+    f.arrow('M500 142 V60', 'accent')
+    return f
+
+
+def delivery() -> Fig:
+    f = Fig('dl', 236, 'Check: a local runner tests each pull request merged with its target; the result is success, failure, error or no status, '
+            'and no status means not checked. Deploy: only the verified head of main, and done only when production reports it.')
+    f.head(0, 14, W, 'Check')
+    f.node(0, 50, 'Pull request', ('from a worker session', ''))
+    f.arrow('M100 46 H130')
+    f.node(140, 50, 'Local runner', ('merged with its target', ''))
+    f.arrow('M300 46 H330')
+    results = [('success', 'dot-accent', 't-small t-accent'), ('failure: the change', 'dot-muted', 't-small t-ink'),
+               ('error: the runner', 'dot-muted', 't-small t-ink'), ('no status: not checked', 'mark-dashed', 't-small t-signal')]
+    for n, (label, dcls, tcls) in enumerate(results):
+        y = 38 + n * 20
+        f.dot(346, y - 4, 4.5, dcls)
+        f.text(358, y, label, tcls)
+    f.head(0, 138, W, 'Deploy')
+    f.node(0, 174, 'Main branch', ('merge is not deploy', ''))
+    f.arrow('M118 170 H138')
+    f.node(148, 174, 'Deploy script', ('only the verified', ''), ('head of main', ''))
+    f.arrow('M266 170 H296', 'accent')
+    f.node(306, 174, 'Production', ('reports the new ID,', 't-small t-accent'), ('uptime climbs', 't-small t-accent'), label_cls='t-label t-accent')
+    return f
+
+
+# Narrow layouts for phones. Same content and words as the wide layout; rows become short chains.
+
+def fails_loud_n() -> Fig:
+    f = Fig('fln', 330, fails_loud().title, NW)
+    f.node(0, 16, 'Model reply', ('text: (empty)', 't-code'), ('finish: length', 't-code'))
+    f.dot(6, 66, 3, 'dot-ink')
+    f.arrow('M6 66 V106 Q6 114 14 114 H20')
+    f.arrow('M6 66 V234 Q6 242 14 242 H20')
+    f.head(24, 92, 336, 'Old parser')
+    f.node(24, 118, 'Looks for a problem', ('finds none', ''))
+    f.arrow('M32 145 V159', 'signal')
+    f.node(24, 176, '\u2713 Passed', ('nobody checked the claim', ''), label_cls='t-label t-signal')
+    f.head(24, 220, 336, 'New parser')
+    f.node(24, 246, 'Checks the cause first', ('abstained: truncated', 't-code t-accent'))
+    f.arrow('M32 273 V287', 'accent')
+    f.node(24, 304, 'Not checked', ('the reply was cut (length)', ''), label_cls='t-label t-accent')
+    return f
+
+
+def effort_range_n() -> Fig:
+    f = Fig('ern', 232, effort_range().title, NW)
+    x0, scale = 8, 336 / 160
+    f.line(x0, 202, x0 + 336, 202, 'base')
+    for t in (0, 40, 80, 120, 160):
+        x = x0 + t * scale
+        f.line(x, 202, x, 207, 'base')
+        f.text(x, 222, str(t), 't-axis', 'middle')
+    rows = [('No thinking setting', 70, 35, 150), ('Automatic', 60, 35, 115), ('Automatic, low', 45, 40, 50), ('Automatic, medium', 70, 40, 130)]
+    for i, (label, mean, lo, hi) in enumerate(rows):
+        y = 18 + i * 50
+        best = label == 'Automatic, low'
+        f.text(0, y, label, 't-label t-accent' if best else 't-label')
+        f.text(NW - 8, y, f'mean {mean}, {lo} to {hi}', 't-small t-accent' if best else 't-small', 'end')
+        f.raw(f'<line x1="{x0 + lo * scale:g}" y1="{y + 16}" x2="{x0 + hi * scale:g}" y2="{y + 16}" class="{"range-accent" if best else "range"}"/>')
+        f.dot(x0 + mean * scale, y + 16, 5, 'dot-accent' if best else 'dot-muted')
+    return f
+
+
+def follow_vs_right_n() -> Fig:
+    f = Fig('frn', 214, follow_vs_right().title, NW)
+    x0, scale = 92, 234 / 100
+    for t in (0, 25, 50, 75, 100):
+        x = x0 + t * scale
+        f.line(x, 30, x, 184, 'grid' if t else 'base')
+        f.text(x, 202, f'{t} %' if t == 100 else str(t), 't-axis', 'middle')
+    groups = [('Claims with a source mark', [('Older model', 96), ('Newer model', 76)], 16),
+              ('Sentences fully supported', [('Older model', 70), ('Newer model', 90)], 104)]
+    for title, rows, y in groups:
+        f.text(0, y, title, 't-label')
+        best = max(v for _, v in rows)
+        for n, (label, v) in enumerate(rows):
+            yy = y + 14 + n * 26
+            win = v == best
+            f.text(0, yy + 13, label, 't-small')
+            f.raw(f'<rect x="{x0}" y="{yy}" width="{v * scale:g}" height="18" class="{"bar-accent" if win else "bar"}"/>')
+            f.text(x0 + v * scale + 6, yy + 13, str(v), 't-small t-accent' if win else 't-small')
+    return f
+
+
+def unseen_data_n() -> Fig:
+    f = Fig('udn', 344, unseen_data().title, NW)
+    f.head(0, 14, NW, 'Tuning set')
+    for r in range(14):
+        f.raw(f'<rect x="{r * 8}" y="30" width="3" height="20" class="bar"/>')
+    f.node(0, 76, 'many runs', ('run, read the errors, change the prompt', ''))
+    f.head(0, 122, NW, 'Held-out set A')
+    f.raw('<rect x="0" y="138" width="3" height="20" class="bar-accent"/>')
+    f.node(0, 184, 'one run', ('report this score', 't-small t-accent'), ('after a change: spent, now tuning data', ''), label_cls='t-label t-accent')
+    f.head(0, 254, NW, 'Held-out set B')
+    f.line(1.5, 270, 1.5, 290, 'mark-empty')
+    f.node(0, 316, 'no run yet', ('unread until the next change', ''))
+    return f
+
+
+def number_readings_n() -> Fig:
+    f = Fig('nrn', 200, number_readings().title, NW)
+    f.text(0, 16, 'written', 't-small')
+    f.text(0, 56, '1,250', 't-big')
+    f.dot(8, 70, 3, 'dot-ink')
+    f.arrow('M8 70 V100 Q8 108 16 108 H20')
+    f.arrow('M8 70 V160 Q8 168 16 168 H20')
+    f.node(24, 112, '1250', ('the comma groups thousands', ''), label_cls='t-num')
+    f.node(24, 172, '1.25', ('the comma is a decimal mark', ''), label_cls='t-num')
+    f.arrow('M208 118 L230 140', 'accent')
+    f.arrow('M208 176 L230 154', 'accent')
+    f.node(238, 150, 'Ambiguous', ('confirms nothing,', ''), ('contradicts nothing', ''), label_cls='t-label t-accent')
+    return f
+
+
+def unknown_states_n() -> Fig:
+    f = Fig('usn', 332, unknown_states().title, NW)
+    f.dot(8, 30, 7, 'dot-accent')
+    f.node(28, 35, 'Checked, no problems', ('the check ran and found nothing', ''))
+    f.raw('<rect x="0.5" y="80.5" width="16" height="16" class="tile"/>')
+    f.text(8.5, 93, '3', 't-small t-ink', 'middle')
+    f.node(28, 93, 'Checked, 3 problems', ('the check ran and found problems', ''))
+    f.dot(8, 146, 7, 'mark-dashed')
+    f.node(28, 151, 'Not checked', ('never green, never 0', ''), label_cls='t-label t-signal')
+    f.head(0, 196, NW, 'A tile that did not load')
+    for x, value, cls, note, ncls in ((0, '0', 't-big', 'invents a fact', 't-small t-signal'),
+                                      (186, 'not loaded', 't-label t-signal', 'says what happened', 't-small t-accent')):
+        f.raw(f'<rect x="{x + 0.5}" y="214.5" width="150" height="84" class="tile"/>')
+        f.text(x + 12, 236, 'Users this week', 't-small')
+        f.text(x + 12, 280 if cls == 't-big' else 276, value, cls)
+        f.text(x, 322, note, ncls)
+    return f
+
+
+def coupling_n() -> Fig:
+    f = Fig('cpn', 318, coupling().title, NW)
+    callers = ['Sentence split', 'Fact IDs', 'Number check']
+    lists = ['e.g.  i.e.  Dr.', 'e.g.  Dr.  Fig.', 'Dr.  z. B.']
+    f.head(0, 14, NW, 'Before: a copy in each caller')
+    for n, (c, l) in enumerate(zip(callers, lists)):
+        y = 48 + n * 38
+        f.text(0, y, c, 't-label')
+        f.text(150, y, l, 't-code')
+    f.head(0, 170, NW, 'After: one list')
+    for n, c in enumerate(callers):
+        y = 206 + n * 44
+        f.node(0, y, c, ('\u2713 checked again', 't-small t-accent'))
+        f.line(128, y - 5, 144, y - 5, 'ln-accent')
+    f.line(144, 201, 144, 289, 'ln-accent')
+    f.arrow('M144 245 H226', 'accent')
+    f.node(236, 250, 'One list', ('shared by all', ''), label_cls='t-label t-accent')
+    return f
+
+
+def stop_flow_n() -> Fig:
+    f = Fig('sfn', 342, stop_flow().title, NW)
+    f.head(0, 14, NW, 'Before')
+    f.node(0, 48, 'Browser', ('clicks Stop', ''))
+    f.arrow('M76 44 H174')
+    f.node(184, 48, 'Web process', ('map of jobs: empty', ''), ('answers: stopped', 't-small t-signal'))
+    f.raw('<line x1="200" y1="96" x2="200" y2="128" class="ln-dashed"/>')
+    f.text(200, 117, '\u00d7', 't-label t-signal', 'middle')
+    f.node(184, 148, 'Worker process', ('job continues', 't-small t-signal'))
+    f.head(0, 190, NW, 'After')
+    f.node(0, 224, 'Browser', ('clicks Stop', ''))
+    f.arrow('M76 220 H174')
+    f.node(184, 224, 'Web process', ('writes stop:job-42', ''), ('answers: stop requested', 't-small t-accent'))
+    f.arrow('M200 270 V290')
+    f.node(184, 310, 'Shared store', ('stop:job-42', 't-code'))
+    f.arrow('M176 306 H116', 'accent')
+    f.node(0, 310, 'Worker process', ('reads it, stops', 't-small t-accent'))
+    return f
+
+
+def tenant_flow_n() -> Fig:
+    f = Fig('tfn', 292, tenant_flow().title, NW)
+    f.step(9, 31, '1')
+    f.node(24, 36, 'Request', ('session: tenant A', ''))
+    f.arrow('M136 31 H172')
+    f.step(189, 31, '2')
+    f.node(204, 36, 'Tenant rule', ('from the session', ''))
+    f.arrow('M40 64 V102')
+    f.node(24, 122, 'Job queue', ('carries tenant A', ''))
+    f.arrow('M230 62 V100')
+    f.step(189, 117, '3')
+    f.node(204, 122, 'Query layer', ('adds tenant = A', 't-small t-accent'))
+    f.arrow('M40 150 V188')
+    f.node(24, 208, 'Worker', ('uses that ID only', ''))
+    f.arrow('M134 203 H160 Q168 203 168 195 V150 Q168 142 176 142 H192')
+    f.arrow('M300 148 V176', 'accent')
+    f.head(204, 196, 156, 'Database')
+    f.raw('<rect x="204" y="210" width="10" height="10" class="bar-accent"/>')
+    f.node(222, 220, 'Tenant A', ('key A', 't-small t-accent'))
+    f.raw('<rect x="204.5" y="252.5" width="9" height="9" class="tile"/>')
+    f.node(222, 262, 'Tenant B', ('key B', ''), label_cls='t-small t-ink')
+    return f
+
+
+def retry_layers_n() -> Fig:
+    f = Fig('rln', 304, retry_layers().title, NW)
+    f.head(0, 14, NW, 'Before')
+    f.node(0, 48, 'One call', ('from a job', ''))
+    f.arrow('M86 44 H174')
+    f.node(184, 48, 'My retry layer', ('3 tries', ''))
+    f.arrow('M200 74 V96')
+    f.node(184, 116, 'Library retry', ('3 tries for each', ''))
+    f.arrow('M178 112 H160', 'signal')
+    for n in range(9):
+        f.dot(8 + (n % 3) * 14, 102 + (n // 3) * 14, 4.5, 'dot-signal')
+    f.node(54, 116, '9 requests', ('to the provider', ''), label_cls='t-label t-signal')
+    f.head(0, 172, NW, 'After')
+    f.node(0, 206, 'Tenant A', ('all its calls', ''))
+    f.arrow('M86 202 H174', 'accent')
+    f.node(184, 206, 'Shared limit', ('a few in flight', 't-small t-accent'), label_cls='t-label t-accent')
+    f.arrow('M200 232 V254')
+    f.node(184, 274, 'Library retry', ('waits as asked', ''))
+    f.arrow('M178 270 H160')
+    for n in range(3):
+        f.dot(8 + n * 14, 270, 4.5, 'dot-muted')
+    f.node(54, 274, 'up to 3', ('requests', ''))
+    return f
+
+
+def cache_layout_n() -> Fig:
+    f = Fig('cln', 296, cache_layout().title, NW)
+    names = ['System prompt', 'Tools', 'History 1', 'History 2', 'History 3', 'State, budget', 'New message']
+    def column(x: int, title: str, order: list, cached: int) -> None:
+        f.text(x, 14, title, 't-head')
+        for n, name in enumerate(order):
+            y = 26 + n * 31
+            if n < cached:
+                cls, tcls = 'seg-accent', 't-on-accent'
+            elif name == 'State, budget' and not cached:
+                cls, tcls = 'seg-dashed', 't-small t-ink'
+            else:
+                cls, tcls = 'seg', 't-small t-ink'
+            f.raw(f'<rect x="{x}" y="{y}" width="170" height="28" class="{cls}"/>')
+            f.text(x + 85, y + 18, name, tcls, 'middle')
+    column(0, 'Stable parts first', names, 5)
+    column(190, 'Changing part first', [names[5], *names[:5], names[6]], 0)
+    f.node(0, 268, 'read from the cache', ('up to the changing state', ''), label_cls='t-small t-accent')
+    f.node(190, 268, 'the first part changed,', ('the cache reads nothing', ''), label_cls='t-small')
+    return f
+
+
+def factory_n() -> Fig:
+    f = Fig('swn', 330, factory().title, NW)
+    f.node(0, 30, 'Me', ('decide, approve', ''))
+    f.node(200, 30, 'Production', ('only with my approval', 't-small t-accent'), label_cls='t-label t-accent')
+    f.raw('<path d="M110 26 H190" class="ln-dashed"/>')
+    f.arrow('M8 140 V70')
+    f.arrow('M22 70 V140', 'accent')
+    f.text(34, 100, 'questions', 't-small')
+    f.text(34, 117, 'decisions', 't-small t-accent')
+    flow = [('1', 'Coordinator', 'plans, gives tasks, collects'), ('2', 'Worker sessions', 'one task each, a handover file'),
+            ('3', 'Blind review', 'a fresh session reads only the change'), ('4', 'Release batch', 'full test suite once on the batch')]
+    for i, (n, label, line) in enumerate(flow):
+        y = 168 + i * 46
+        f.step(9, y - 5, n)
+        f.node(24, y, label, (line, ''))
+    f.arrow('M140 301 H292 Q300 301 300 293 V60', 'accent')
+    return f
+
+
+def delivery_n() -> Fig:
+    f = Fig('dln', 356, delivery().title, NW)
+    f.head(0, 14, NW, 'Check')
+    f.node(0, 48, 'Pull request', ('from a worker session', ''))
+    f.arrow('M146 44 H174')
+    f.node(184, 48, 'Local runner', ('merged with its target', ''))
+    f.arrow('M190 74 V86')
+    results = [('success', 'dot-accent', 't-small t-accent'), ('failure: the change', 'dot-muted', 't-small t-ink'),
+               ('error: the runner', 'dot-muted', 't-small t-ink'), ('no status: not checked', 'mark-dashed', 't-small t-signal')]
+    for n, (label, dcls, tcls) in enumerate(results):
+        y = 104 + n * 20
+        f.dot(190, y - 4, 4.5, dcls)
+        f.text(202, y, label, tcls)
+    f.head(0, 196, NW, 'Deploy')
+    f.node(0, 230, 'Main branch', ('merge is not deploy', ''))
+    f.arrow('M138 226 H174')
+    f.node(184, 230, 'Deploy script', ('only the verified', ''), ('head of main', ''))
+    f.arrow('M200 274 V292', 'accent')
+    f.node(184, 312, 'Production', ('reports the new ID,', 't-small t-accent'), ('uptime climbs', 't-small t-accent'), label_cls='t-label t-accent')
+    return f
+
+
+VETO_ROUTES = [  # illustrative values that keep the order and the gaps of one test: F1 with styles, F1 with styles removed, cost relative to the veto route
+    ('Large model alone', 'no reply for one template', 95, 89, 10, ''),
+    ('Small model + veto', 'the chosen route', 93, 94, 1, 'accent'),
+    ('Veto + large model', 'failed the safety bar', 94, 95, 2, 'signal'),
+    ('Small model alone', '', 91, 90, 0.7, ''),
+    ('Decision model alone', '', 91, 89, 0.3, ''),
+]
+
+
+def dumbbell(f: Fig, x0: float, scale: float, y: float, a: float, b: float, kind: str) -> None:
+    """Two values on one row: an open dot for the templates with styles (a), a filled dot without styles (b), each value at its own end."""
+    fill = {'accent': 'dot-accent', 'signal': 'dot-signal'}.get(kind, 'dot-muted')
+    ring = {'accent': 'ring-accent', 'signal': 'ring-signal'}.get(kind, 'ring')
+    xa, xb = x0 + (a - 85) * scale, x0 + (b - 85) * scale
+    f.line(min(xa, xb), y, max(xa, xb), y, 'range-thin')
+    f.dot(xb, y, 5, fill)
+    f.dot(xa, y, 4.5, ring)
+    lo, hi = (a, b) if xa <= xb else (b, a)
+    f.text(x0 + (lo - 85) * scale - 9, y + 4, str(lo), 't-small', 'end')
+    f.text(x0 + (hi - 85) * scale + 9, y + 4, str(hi), 't-small')
+
+
+def dumbbell_key(f: Fig, x: float, y: float) -> None:
+    f.dot(x + 4, y - 4, 4, 'ring')
+    f.text(x + 13, y, 'with styles', 't-axis')
+    f.dot(x + 90, y - 4, 4.5, 'dot-muted')
+    f.text(x + 99, y, 'styles removed', 't-axis')
+
+
+def veto_flow() -> Fig:
+    f = Fig('vf', 208, 'A small chat model proposes the headings of a draft. The decision model answers one closed question for each: heading or content, '
+            'with a probability for each answer. When content is very likely, the heading is withdrawn and the line joins the section above. '
+            'Otherwise the heading is kept. The author sees each vetoed line joined to the section above and restores it with one click.')
+    f.step(8, 70, '1')
+    f.node(24, 75, 'Small chat model', ('proposes the headings', ''))
+    f.arrow('M162 70 H190')
+    f.step(206, 70, '2')
+    f.node(222, 75, 'Decision model', ('heading or content?', ''), ('a probability for each', ''))
+    f.dot(350, 70, 3, 'dot-ink')
+    f.arrow('M350 70 H356 Q364 70 364 62 V40 Q364 32 372 32', 'accent')
+    f.arrow('M350 70 H356 Q364 70 364 78 V110 Q364 118 372 118')
+    f.node(380, 36, 'Veto', ('content is very likely:', ''), ('the line joins the section above', ''), label_cls='t-label t-accent')
+    f.node(380, 122, 'Heading kept', ('otherwise', ''))
+    f.head(0, 172, W, 'Then the author reviews the sections')
+    f.text(0, 198, 'A vetoed line shows joined to the section above. One click restores it.')
+    return f
+
+
+def veto_flow_n() -> Fig:
+    f = Fig('vfn', 320, veto_flow().title, NW)
+    f.step(8, 20, '1')
+    f.node(24, 25, 'Small chat model', ('proposes the headings', ''))
+    f.arrow('M30 54 V72')
+    f.step(8, 92, '2')
+    f.node(24, 97, 'Decision model', ('heading or content?', ''), ('a probability for each', ''))
+    f.dot(30, 146, 3, 'dot-ink')
+    f.arrow('M30 146 V166', 'accent')
+    f.arrow('M30 146 V150 Q30 156 36 156 H210 Q216 156 216 162 V166')
+    f.node(24, 186, 'Veto', ('content is very likely:', ''), ('it joins the section above', ''), label_cls='t-label t-accent')
+    f.node(210, 186, 'Heading kept', ('otherwise', ''))
+    f.head(0, 262, NW, 'Then the author reviews the sections')
+    f.text(0, 288, 'A vetoed line shows joined to the section above.')
+    f.text(0, 306, 'One click restores it.')
+    return f
+
+
+def veto_results() -> Fig:
+    f = Fig('vr', 262, 'Illustrative values. F1 against the labels with heading styles, then with styles removed, and cost relative to the veto route: '
+            'large model alone 95 and 89, cost 10, it gave no usable reply for one template without styles; small model with veto 93 and 94, cost 1, the chosen route; '
+            'veto with the large model on doubtful lines 94 and 95, cost 2, failed the safety bar; small model alone 91 and 90, cost 0.7; decision model alone 91 and 89, cost 0.3.')
+    qx, qs = 214, 160 / 15
+    cx, cs = 418, 160 / 12
+    f.text(qx, 14, 'Quality, F1 %', 't-head')
+    dumbbell_key(f, qx, 32)
+    f.text(cx, 14, 'Cost, veto route = 1', 't-head')
+    for q in (85, 90, 95, 100):
+        x = qx + (q - 85) * qs
+        f.line(x, 42, x, 234, 'grid')
+        f.text(x, 252, str(q), 't-axis', 'middle')
+    for c in (0, 5, 10):
+        x = cx + c * cs
+        f.line(x, 42, x, 234, 'base' if c == 0 else 'grid')
+        f.text(x, 252, f'{c}\u00d7' if c else '0', 't-axis', 'middle')
+    for i, (label, note, qa, qb, c, kind) in enumerate(VETO_ROUTES):
+        y = 64 + i * 40
+        lcls = {'accent': 't-label t-accent', 'signal': 't-label t-signal'}.get(kind, 't-label')
+        f.text(0, y, label, lcls)
+        if note:
+            f.text(0, y + 17, note, {'accent': 't-small t-accent', 'signal': 't-small t-signal'}.get(kind, 't-small'))
+        dumbbell(f, qx, qs, y - 4, qa, qb, kind)
+        bar = {'accent': 'bar-accent', 'signal': 'bar-signal'}.get(kind, 'bar')
+        f.raw(f'<rect x="{cx}" y="{y - 12}" width="{c * cs:g}" height="16" class="{bar}"/>')
+        f.text(cx + c * cs + 6, y, f'{c:g}', 't-small')
+    return f
+
+
+def veto_results_n() -> Fig:
+    f = Fig('vrn', 474, veto_results().title, NW)
+    for top, title, axis in ((14, 'Quality, F1 %', 'q'), (270, 'Cost, veto route = 1', 'c')):
+        f.head(0, top, NW, title)
+        x0 = 176
+        if axis == 'q':
+            dumbbell_key(f, 2, top + 26)
+        first = top + (52 if axis == 'q' else 34)
+        for i, (label, note, qa, qb, c, kind) in enumerate(VETO_ROUTES):
+            y = first + i * 36
+            lcls = {'accent': 't-small t-accent', 'signal': 't-small t-signal'}.get(kind, 't-small t-ink')
+            f.text(0, y, label, lcls)
+            if note and (axis == 'q' or kind):
+                f.text(0, y + 14, note, 't-axis')
+            if axis == 'q':
+                dumbbell(f, x0, 150 / 15, y - 4, qa, qb, kind)
+            else:
+                w = c * 12.5
+                f.raw(f'<rect x="{x0}" y="{y - 12}" width="{w:g}" height="14" class="{ {"accent": "bar-accent", "signal": "bar-signal"}.get(kind, "bar")}"/>')
+                f.text(x0 + w + 6, y, f'{c:g}', 't-small')
+        yb = first + 5 * 36 - 8
+        if axis == 'q':
+            for q in (85, 100):
+                f.text(x0 + (q - 85) * 10, yb, str(q), 't-axis', 'middle')
+        else:
+            f.line(x0, top + 18, x0, yb - 14, 'base')
+            for c in (0, 10):
+                f.text(x0 + c * 12.5, yb, f'{c}\u00d7' if c else '0', 't-axis', 'middle')
+    return f
 
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     figures = {'fails-loud': fails_loud, 'unseen-data': unseen_data, 'unknown-states': unknown_states,
                'number-readings': number_readings, 'coupling': coupling, 'stop-flow': stop_flow, 'tenant-flow': tenant_flow,
                'effort-range': effort_range, 'cache-layout': cache_layout, 'retry-layers': retry_layers,
-               'factory': factory, 'delivery': delivery, 'follow-vs-right': follow_vs_right}
+               'factory': factory, 'delivery': delivery, 'follow-vs-right': follow_vs_right,
+               'veto-flow': veto_flow, 'veto-results': veto_results}
     for name, make in figures.items():
         (OUT / f'{name}.svg').write_text(make().svg(), encoding='utf-8')
-    print(f'drew {len(figures)} figures into {OUT}')
+        (OUT / f'{name}-narrow.svg').write_text(globals()[f'{make.__name__}_n']().svg(), encoding='utf-8')
+    print(f'drew {len(figures)} figures, each wide and narrow, into {OUT}')
 
 
 if __name__ == '__main__':

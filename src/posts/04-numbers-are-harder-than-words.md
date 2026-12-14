@@ -74,7 +74,7 @@ A hyphen, an en dash and a minus sign look almost the same, but they differ in m
 
 So a number reader must keep each character as it is and must not clean the text first. A range is two numbers, so I compare it end by end and report which end differs.
 
-!figure[number-readings] One written form, two readings. A reader that reports both keeps the result "ambiguous" until context decides.
+!figure[number-readings] One written form, two readings | Without context, "1,250" can mean 1250 or 1.25
 
 ## Rounding: the binary number disagrees with the written digits
 

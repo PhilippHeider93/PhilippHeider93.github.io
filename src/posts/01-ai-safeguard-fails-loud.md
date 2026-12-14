@@ -32,7 +32,7 @@ Later, the check moved to a reasoning model. It uses tokens to think before it w
 
 The parser found no verdict and abstained. The abstention looked exactly like a pass. Nothing crashed, and no log line looked wrong. User feedback cannot find this kind of fault, because users see the findings that a check shows and never the findings that it did not show.
 
-!figure[fails-loud] The same empty reply, two parsers. The first parser makes "no answer" look like "no problem". The second parser keeps the cause and the screen says "not checked".
+!figure[fails-loud] An empty reply must not read as a pass | What two parsers showed for the same empty reply
 
 ## Make "could not check" a separate result
 
@@ -91,7 +91,7 @@ The reason is that thinking and the answer share one output budget. So I looked 
 
 Every setting gave the right verdict on all 24 calls. This is a ceiling effect: the task is too easy to rank the settings by accuracy. The settings differed in length. Low effort gave the narrowest range of output tokens, and the other settings had a longer tail.
 
-!figure[effort-range] Output tokens per verdict for each setting, with illustrative values: the dot is the mean, the line is the range. Every setting was right on every call. Low effort had the narrowest range.
+!figure[effort-range] Low effort gave the narrowest range | Output tokens per verdict for four thinking settings, mean and range | Illustrative values. One model, 24 calls for each setting. Every call gave the right verdict.
 
 The limits are clear. This is one model and one short task. It has no arm with thinking switched off and no arm with high effort. In one separate, harder multi-step task that I measured, the cheaper settings did not meet my quality bar, so I chose a higher setting there. For short verdicts, I use the low setting, set the budget far above the longest reply that I saw, and measure again when the model changes.
 

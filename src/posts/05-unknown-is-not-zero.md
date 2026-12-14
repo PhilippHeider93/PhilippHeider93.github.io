@@ -39,7 +39,7 @@ A missing value rarely becomes a zero by one bad decision. It comes from a defau
 - **A check result.** A green tick for "no findings" also appears when the check never ran. A check has three results, not two: checked with no problems, checked with problems, and not checked. They need different words and shapes, because some readers cannot see colour and a printout loses it.
 - **A limit that is not set.** If the code reads it as "unlimited", a configuration error gives away unlimited use. If it reads it as 0, the error blocks every customer. The code must decide on purpose.
 
-!figure[unknown-states] Three results, three shapes, three phrases. "Not checked" does not borrow the green of a real pass, and a tile that did not load says so.
+!figure[unknown-states] "Not checked" does not borrow the green of a pass | Three results, three shapes, and a tile that did not load
 
 My own cost records show a case. An older version of the code did not record the tokens that a provider read from its prompt cache, and it stored 0. For that period, a 0 means "never measured". Nobody can repair those rows, because the counts never existed. Today, a missing figure is stored with an explicit marker, such as "unreported", so that it does not pass as a measured zero.
 

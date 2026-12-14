@@ -38,7 +38,7 @@ I ran this twice, on two sets of fresh sections, so that the second set could co
 | Older model | nearly all | about 7 of 10 | about 1 of 12 |
 | Newer model | about 3 of 4 | about 9 of 10 | almost none |
 
-!figure[follow-vs-right] Prompt-following and source support for one model and its successor, with illustrative values: each model wins one measure
+!figure[follow-vs-right] Each model wins one measure | Share of sentences for one model and its successor | Illustrative values.
 
 The older model marked almost every claim. The newer model skipped some. But on these samples, the sources of the newer model supported its sentences more often.
 
