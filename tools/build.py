@@ -478,7 +478,8 @@ def main() -> None:
 
     rows = '\n'.join(post_row(p) for p in posts)
     home = (SRC / 'pages' / 'home.html').read_text(encoding='utf-8').replace('{{POSTS}}', rows).replace('{{PORTRAIT}}', '\n'.join((SRC / 'pages' / f'portrait-{m}.svg').read_text(encoding='utf-8').strip() for m in ('light', 'dark'))).replace('{{COUNT_WORD}}', NUMBER_WORDS.get(len(posts), str(len(posts))))
-    write('index.html', page(SITE_NAME, SITE_TAGLINE + '.', home, current='posts'))
+    write('index.html', page(SITE_NAME, SITE_TAGLINE + '.', home, current='posts',
+                             head_extra=f'<script src="/assets/portrait.js?v={asset_version("portrait.js")}" defer></script>\n'))
 
     about = (SRC / 'pages' / 'about.html').read_text(encoding='utf-8')
     write('about/index.html', page('About', 'Background, earlier projects, certificates and contact.', about, current='about'))
