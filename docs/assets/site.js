@@ -17,6 +17,20 @@
     });
   }
 
+  // Home: the header shows the name only once the hero's name has scrolled under the header,
+  // so the page never shows the name twice.
+  var heroName = document.querySelector('.home .hero h1');
+  var header = document.querySelector('.header');
+  if (heroName && header) {
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver(function (entries) {
+        document.body.classList.toggle('name-in-header', !entries[0].isIntersecting);
+      }, { rootMargin: '-' + header.offsetHeight + 'px 0px 0px 0px' }).observe(heroName);
+    } else {
+      document.body.classList.add('name-in-header');
+    }
+  }
+
   if (!navigator.clipboard) return;
   Array.prototype.forEach.call(document.querySelectorAll('.code'), function (figure) {
     var button = figure.querySelector('.code-copy');

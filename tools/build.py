@@ -333,8 +333,9 @@ ICON_SUN = ('<svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle c
             '<path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>')
 
 
-def page(title: str, description: str, body: str, current: str = '', head_extra: str = '') -> str:
+def page(title: str, description: str, body: str, current: str = '', head_extra: str = '', body_class: str = '') -> str:
     v_css, v_theme, v_site = asset_version('site.css'), asset_version('theme.js'), asset_version('site.js')
+    body_attr = f' class="{body_class}"' if body_class else ''
     full_title = SITE_NAME if title == SITE_NAME else f'{title} · {SITE_NAME}'
 
     def nav(href: str, label: str, key: str) -> str:
@@ -362,7 +363,7 @@ def page(title: str, description: str, body: str, current: str = '', head_extra:
 <script src="/assets/theme.js?v={v_theme}"></script>
 <script src="/assets/site.js?v={v_site}" defer></script>
 {head_extra}</head>
-<body>
+<body{body_attr}>
 <a class="skip" href="#main">Skip to content</a>
 <header class="header"><div class="wrap header-row">
   <a class="logo" href="/"><span class="logo-mark" aria-hidden="true">PH</span><span class="logo-word">{SITE_NAME}</span></a>
@@ -477,7 +478,7 @@ def main() -> None:
 
     rows = '\n'.join(post_row(p) for p in posts)
     home = (SRC / 'pages' / 'home.html').read_text(encoding='utf-8').replace('{{POSTS}}', rows).replace('{{PORTRAIT}}', '\n'.join((SRC / 'pages' / f'portrait-{m}.svg').read_text(encoding='utf-8').strip() for m in ('light', 'dark'))).replace('{{COUNT_WORD}}', NUMBER_WORDS.get(len(posts), str(len(posts))))
-    write('index.html', page(SITE_NAME, SITE_TAGLINE + '.', home, current='posts',
+    write('index.html', page(SITE_NAME, SITE_TAGLINE + '.', home, current='posts', body_class='home',
                              head_extra=f'<script src="/assets/portrait.js?v={asset_version("portrait.js")}" defer></script>\n'))
 
     about = (SRC / 'pages' / 'about.html').read_text(encoding='utf-8')

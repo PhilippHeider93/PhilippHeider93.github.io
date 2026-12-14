@@ -91,6 +91,11 @@ img, svg { max-width: 100%; }
 .logo-mark { display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: var(--radius-md); background: var(--accent-strong); color: var(--on-accent);
   font: 500 13px/1 var(--font-text); letter-spacing: -0.02em; }
 .logo-word { font-weight: 500; font-size: 19px; letter-spacing: -0.02em; }
+/* Home: the hero shows the name, so the header shows only the mark until the hero's name has scrolled
+   under the header (site.js sets name-in-header). */
+.home .logo-word { opacity: 0; transition: opacity 0.25s ease; }
+.home.name-in-header .logo-word { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .home .logo-word { transition: none; } }
 .nav { display: flex; gap: 28px; margin-left: auto; }
 .nav-link { position: relative; font-size: 15px; font-weight: 500; color: var(--ink-body); text-decoration: none; padding: 10px 0;
   background: linear-gradient(var(--accent), var(--accent)) left calc(100% - 4px) / 0% 2px no-repeat; transition: background-size 380ms cubic-bezier(.165, .84, .44, 1), color 200ms; }
