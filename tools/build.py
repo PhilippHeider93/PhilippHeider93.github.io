@@ -155,7 +155,41 @@ def table(rows: list[str]) -> str:
     return ''.join(out)
 
 
-BLOCK_START = re.compile(r'^(```|#{2,4} |> |\||- |\d+\. |!figure\[)')
+BLOCK_START = re.compile(r'^(```|#{2,4} |> |\||- |\d+\. |!figure\[|!anatomy\[)')
+
+# Interactive isometric figures (built with the MIT-licensed Anatomy kit) used by the page being built.
+ANATOMY_USED: list[str] = []
+
+
+def anatomy(fig_id: str) -> str:
+    """Insert a built figure card and publish its script and CSS as same-origin files (the CSP allows no inline code)."""
+    folder = SRC / 'anatomy' / fig_id
+    for need in ('card.html', 'live.js'):
+        if not (folder / need).exists():
+            raise SystemExit(f'anatomy {fig_id}: no file src/anatomy/{fig_id}/{need}')
+    card = (folder / 'card.html').read_text(encoding='utf-8').strip()
+    if re.search(r'<script|<style|\sstyle="|\son[a-z]+="', card):
+        raise SystemExit(f'anatomy {fig_id}: card.html holds inline script or style, which the CSP blocks')
+    (OUT / 'assets' / 'anatomy').mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(folder / 'live.js', OUT / 'assets' / 'anatomy' / f'{fig_id}.js')
+    if (folder / 'extra.css').exists():
+        shutil.copyfile(folder / 'extra.css', OUT / 'assets' / 'anatomy' / f'{fig_id}.css')
+    ANATOMY_USED.append(fig_id)
+    return card
+
+
+def anatomy_head() -> str:
+    if not ANATOMY_USED:
+        return ''
+    out = [f'<link rel="stylesheet" href="/assets/iso.css?v={asset_version("iso.css")}">']
+    for fig_id in ANATOMY_USED:
+        folder = SRC / 'anatomy' / fig_id
+        if (folder / 'extra.css').exists():
+            v = hashlib.sha256((folder / 'extra.css').read_bytes()).hexdigest()[:10]
+            out.append(f'<link rel="stylesheet" href="/assets/anatomy/{fig_id}.css?v={v}">')
+        v = hashlib.sha256((folder / 'live.js').read_bytes()).hexdigest()[:10]
+        out.append(f'<script src="/assets/anatomy/{fig_id}.js?v={v}" defer></script>')
+    return '\n'.join(out) + '\n'
 
 
 def figure(fig_id: str, caption: str, number: int) -> str:
@@ -177,6 +211,11 @@ def markdown(md: str) -> tuple[str, list[tuple[str, str]]]:
     while i < len(lines):
         line = lines[i]
         if not line.strip():
+            i += 1
+            continue
+        am = re.match(r'^!anatomy\[([a-z0-9-]+)\]\s*$', line)
+        if am:
+            out.append(anatomy(am.group(1)))
             i += 1
             continue
         fm = re.match(r'^!figure\[([a-z0-9-]+)\]\s+(.+)$', line)
@@ -294,7 +333,7 @@ ICON_SUN = ('<svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle c
             '<path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>')
 
 
-def page(title: str, description: str, body: str, current: str = '') -> str:
+def page(title: str, description: str, body: str, current: str = '', head_extra: str = '') -> str:
     v_css, v_theme, v_site = asset_version('site.css'), asset_version('theme.js'), asset_version('site.js')
     full_title = SITE_NAME if title == SITE_NAME else f'{title} · {SITE_NAME}'
 
@@ -322,7 +361,7 @@ def page(title: str, description: str, body: str, current: str = '') -> str:
 <link rel="stylesheet" href="/assets/site.css?v={v_css}">
 <script src="/assets/theme.js?v={v_theme}"></script>
 <script src="/assets/site.js?v={v_site}" defer></script>
-</head>
+{head_extra}</head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <header class="header"><div class="wrap header-row">
@@ -438,7 +477,7 @@ def main() -> None:
     write('.well-known/tdmrep.json', TDMREP)
 
     rows = '\n'.join(post_row(p) for p in posts)
-    home = (SRC / 'pages' / 'home.html').read_text(encoding='utf-8').replace('{{POSTS}}', rows).replace('{{PORTRAIT}}', (SRC / 'pages' / 'portrait.svg').read_text(encoding='utf-8').strip()).replace('{{COUNT_WORD}}', NUMBER_WORDS.get(len(posts), str(len(posts))))
+    home = (SRC / 'pages' / 'home.html').read_text(encoding='utf-8').replace('{{POSTS}}', rows).replace('{{PORTRAIT}}', '\n'.join((SRC / 'pages' / f'portrait-{m}.svg').read_text(encoding='utf-8').strip() for m in ('light', 'dark'))).replace('{{COUNT_WORD}}', NUMBER_WORDS.get(len(posts), str(len(posts))))
     write('index.html', page(SITE_NAME, SITE_TAGLINE + '.', home, current='posts'))
 
     about = (SRC / 'pages' / 'about.html').read_text(encoding='utf-8')
@@ -446,7 +485,9 @@ def main() -> None:
 
     by_slug = {p['slug']: p for p in posts}
     for p in posts:
-        write(f'posts/{p["slug"]}/index.html', page(p['title'], p['summary'], post_page(p, by_slug, len(posts))))
+        ANATOMY_USED.clear()
+        body = post_page(p, by_slug, len(posts))
+        write(f'posts/{p["slug"]}/index.html', page(p['title'], p['summary'], body, head_extra=anatomy_head()))
 
     notfound = ('<section class="section"><div class="wrap narrow notfound"><p class="eyebrow"><span>404</span></p>'
                 '<h1>This page does not exist</h1><p class="lead">The address can be old, or it can contain a typing error.</p>'

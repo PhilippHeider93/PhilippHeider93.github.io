@@ -112,8 +112,9 @@ img, svg { max-width: 100%; }
 .hero-meta { margin-top: 16px; max-width: 36em; color: var(--ink-muted); font-size: 16px; }
 .hero-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 32px; }
 .hero-dots { display: block; width: 320px; height: 320px; margin-right: 24px; overflow: visible; }
-.hero-dots .dp-bg { fill: #eef3f2; stroke: var(--line); stroke-width: .3; }
-.hero-dots .dp-dots { fill: #12333a; }
+.hero-dots--light .dp-bg { stroke: var(--line); stroke-width: 3; }
+.hero-dots--dark, :root[data-theme="dark"] .hero-dots--light { display: none; }
+:root[data-theme="dark"] .hero-dots--dark { display: block; }
 @media (max-width: 860px) {
   .hero { grid-template-columns: 1fr; padding-block: 48px 56px; }
   .hero-dots { width: 200px; height: 200px; margin: 0; justify-self: start; }
