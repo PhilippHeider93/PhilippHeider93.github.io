@@ -1,6 +1,6 @@
 ---
 title: Observations of Stop buttons and background workers
-rank: 18
+rank: 19
 area: operations
 group: production
 date: 2026-12-14

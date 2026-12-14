@@ -1,6 +1,6 @@
 ---
 title: Why more retries did not fix my rate limits
-rank: 17
+rank: 18
 area: operations
 group: production
 date: 2026-12-14

@@ -1,6 +1,6 @@
 ---
 title: Observations of prompt caching in agent loops
-rank: 16
+rank: 17
 area: cost
 group: production
 date: 2026-12-14

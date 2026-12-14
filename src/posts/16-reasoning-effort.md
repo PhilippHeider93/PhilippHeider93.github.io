@@ -1,6 +1,6 @@
 ---
 title: Observations of reasoning effort: on short verdicts, more thinking bought no accuracy
-rank: 15
+rank: 16
 area: models
 group: production
 date: 2026-12-14

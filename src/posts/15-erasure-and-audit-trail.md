@@ -1,6 +1,6 @@
 ---
 title: Observations of the right to erasure and the audit trail
-rank: 14
+rank: 15
 area: compliance
 group: compliance
 date: 2026-12-14

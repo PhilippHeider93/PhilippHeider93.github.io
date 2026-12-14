@@ -1,6 +1,6 @@
 ---
 title: How to mark AI-generated text when the origin is unknown
-rank: 11
+rank: 12
 area: compliance
 group: compliance
 date: 2026-12-14

@@ -1,6 +1,6 @@
 ---
 title: How to ensure one customer never sees the data of another customer
-rank: 12
+rank: 13
 area: security
 group: compliance
 date: 2026-12-14

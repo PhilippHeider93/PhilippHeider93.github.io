@@ -1,6 +1,6 @@
 ---
 title: Why reading the audit trail must never write to it
-rank: 13
+rank: 14
 area: compliance
 group: compliance
 date: 2026-12-14
