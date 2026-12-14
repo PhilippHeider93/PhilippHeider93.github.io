@@ -299,12 +299,37 @@ def delivery() -> Fig:
     return f
 
 
+def follow_vs_right() -> Fig:
+    f = Fig('fr', 720, 262, 'Illustrative values for one model and its successor. Claims with a source mark: older model 96 of 100, '
+            'newer model 76 of 100. Sentences that their source fully supports: older model 70 of 100, newer model 90 of 100.')
+    x0, scale = 150, 520 / 100
+    f.text(0, 14, 'Share of sentences, illustrative values \u00b7 teal marks the better value of each measure', 't-small')
+    for t in (0, 25, 50, 75, 100):
+        x = x0 + t * scale
+        f.raw(f'<line x1="{x:.1f}" y1="34" x2="{x:.1f}" y2="236" class="rule"/>')
+        f.text(round(x, 1), 254, f'{t} %', 't-small', 'middle')
+    groups = [('Claims with a source mark', [('Older model', 96), ('Newer model', 76)]),
+              ('Sentences fully supported', [('Older model', 70), ('Newer model', 90)])]
+    y = 52
+    for title, rows in groups:
+        f.text(x0, y, title, 't-label')
+        best = max(v for _, v in rows)
+        for label, v in rows:
+            y += 26
+            f.text(0, y + 5, label, 't-small')
+            cls = 'dot-accent' if v == best else 'dot-muted'
+            f.raw(f'<rect x="{x0}" y="{y - 9}" width="{v * scale:.1f}" height="16" rx="3" class="{cls}"/>')
+            f.text(round(x0 + v * scale + 8, 1), y + 5, f'{v}', 't-small t-accent' if v == best else 't-small')
+        y += 46
+    return f
+
+
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     figures = {'fails-loud': fails_loud, 'unseen-data': unseen_data, 'unknown-states': unknown_states,
                'number-readings': number_readings, 'coupling': coupling, 'stop-flow': stop_flow, 'tenant-flow': tenant_flow,
                'effort-range': effort_range, 'cache-layout': cache_layout, 'retry-layers': retry_layers,
-               'factory': factory, 'delivery': delivery}
+               'factory': factory, 'delivery': delivery, 'follow-vs-right': follow_vs_right}
     for name, make in figures.items():
         (OUT / f'{name}.svg').write_text(make().svg(), encoding='utf-8')
     print(f'drew {len(figures)} figures into {OUT}')
