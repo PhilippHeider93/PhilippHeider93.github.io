@@ -1,7 +1,7 @@
 // Scroll-driven dissolve of the halftone portrait on the home page.
-// As the page scrolls down, the portrait's dots stream into the "PH" mark in the sticky header:
-// they leave the head first, rise in an arc and converge on the mark, which glows while it takes
-// them in. On the way back up, the stream flows out of the mark and rebuilds the portrait.
+// As the page scrolls down, the portrait's dots stream towards the "PH" mark in the sticky header:
+// they leave the head first, rise in an arc and fade out just below the header, so they never cross
+// text or the mark. On the way back up, the stream flows back and rebuilds the portrait.
 // The picture is a pure function of the scroll position. A dot's route is planned in window
 // coordinates at the moment of its release, so it travels through the window while the page
 // scrolls on. The static SVG stays in place at the top of the page and without JavaScript.
@@ -14,13 +14,14 @@
   if (!wrap || !mark || !window.matchMedia) return;
   var reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
 
-  // One canvas over the whole window, above the header, never taking a click (.hero-vapour in site.css).
+  // One canvas over the whole window, under the header and the text, never taking a click (.hero-vapour in site.css).
   var canvas = document.createElement('canvas');
   canvas.className = 'hero-vapour';
   canvas.setAttribute('aria-hidden', 'true');
   var ctx = canvas.getContext('2d');
   if (!ctx) return;
   document.body.appendChild(canvas);
+  var header = document.querySelector('.header');
 
   var BUCKETS = 12;
   var WINDOW = 0.45;  // share of the scroll range over which one dot makes its whole journey
@@ -83,8 +84,6 @@
     var p = clamp((window.scrollY - start) / span, 0, 1);
     var move = reduce.matches ? 0 : 1;
 
-    // The mark glows while it takes the dots in, and is calm again once all have arrived.
-    mark.style.setProperty('--absorb', move ? Math.sin(Math.PI * clamp((p - 0.3) / 0.7, 0, 1)).toFixed(3) : '0');
 
     if (p <= 0) {
       wrap.classList.remove('is-dissolving');
@@ -105,6 +104,7 @@
 
     var k = size / 1000;
     var logo = mark.getBoundingClientRect();
+    var headerBottom = header ? header.getBoundingClientRect().bottom : 0;
 
     // The disc fades out over the first part of the scroll.
     var discAlpha = 1 - clamp(p / 0.45, 0, 1);
@@ -123,8 +123,8 @@
     for (var i = 0; i < dots.length; i++) {
       var dot = dots[i];
       var t = clamp((p - dot.start) / WINDOW, 0, 1);
-      // Fully visible on the way, fading only as it reaches the mark.
-      var alpha = t < 0.8 ? 1 : 1 - (t - 0.8) / 0.2;
+      // Fades steadily on the way, so the stream thins out before it reaches the mark.
+      var alpha = 1 - t * t;
       if (alpha <= 0.02) continue;
       var x = rect.left + dot.x * k, y = rect.top + dot.y * k;
       if (t > 0 && move) {
@@ -139,6 +139,9 @@
         x = a * x0 + bq * x1 + c * x2 + dq * x3;
         y = a * y0 + bq * y1 + c * y2 + dq * y3;
       }
+      // A dot is gone before it reaches the header bar, so the header stays clean.
+      alpha *= clamp((y - headerBottom) / 48, 0, 1);
+      if (alpha <= 0.02) continue;
       var r = Math.max(0.6, dot.r * k * (1 - 0.65 * t));
       buckets[Math.min(BUCKETS - 1, Math.floor(alpha * BUCKETS))].push(x, y, r);
     }
