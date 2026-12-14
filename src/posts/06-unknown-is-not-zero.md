@@ -3,8 +3,8 @@ title: Why "unknown" is not zero
 rank: 6
 area: honesty
 date: 2026-12-14
-summary: Zero is a measurement. Unknown is the absence of a measurement. When software stores both as 0, people make decisions on numbers that nobody measured.
-takeaways: A 0 says "we measured, and the result is zero". Use it only when that is true. | Put "not measured" into the type, so the compiler finds every place that ignores it. | Show unknown values in words: "not measured", "not loaded", "not checked". Never as 0, and never in green. | A total over partly unknown values is partly unknown. Show how many values are not there.
+summary: Zero is a measurement. Unknown is the absence of a measurement. When software stores both as 0, people make decisions on numbers that nobody measured. This post names four kinds of unknown and shows how to keep them apart.
+takeaways: A 0 says "we measured, and the result is zero". Use it only when that is true. | Name the kind of unknown: not measured, not set, not loaded or not checked. Each kind needs its own words on the screen. | Put the unknown into the type, so the compiler finds every place that ignores it. A total over partly unknown values is partly unknown. | Test each number on a screen with the case "the value does not exist".
 related: ai-safeguard-fails-loud, numbers-are-harder-than-words
 ---
 
@@ -12,7 +12,20 @@ Software often stores "no value" as 0. It is convenient: the column needs no nul
 
 But a 0 makes a statement. It says: "We measured, and the result is zero." When nobody measured, the 0 is a false statement. It is also a statement that nobody will question, because it looks like data.
 
-I call this an *unmeasured zero*. It can appear in any sector, for example as a claim amount stored as 0 when it is not known, or a failed screening stored as "no hit". I found it in four different places in my own systems.
+I call this an *unmeasured zero*. It can appear in any sector. Two examples are a claim amount stored as 0 when it is not known, and a failed screening stored as "no hit". The central idea is simple. Every number in a record needs a state beside it, and "unknown" has several kinds that must not share one symbol.
+
+## Four kinds of unknown
+
+"Unknown" is not one thing. Each kind has a different cause, and a reader needs different words for each.
+
+| Kind | Meaning | Example | Words on screen |
+|---|---|---|---|
+| Not measured | The value could exist, but nobody recorded it | A column added later, so older rows hold nothing | "not measured" |
+| Not set | Nobody decided the value | A limit or an allowance that no administrator has entered | "not set" |
+| Not loaded | A measurement exists, but this read failed | A dashboard request that timed out | "not loaded" |
+| Not checked | A check was due, but it did not run | A screening that was skipped because a service was down | "not checked" |
+
+A measured zero is the fifth state, and it is the only one that may show a 0. A related case is a value that is still open. For example, the origin of a text can be unsettled. A record should then say "unknown", and never "none", because "none" claims that the origin was checked.
 
 ## Four places where an unmeasured zero hides
 
@@ -41,6 +54,18 @@ A dashboard tile reads a number from the server. When the request fails, the til
 A plan can have a limit that is "not set". If the code reads "not set" as "unlimited", a configuration error gives away unlimited use. If the code reads "not set" as 0, a configuration error blocks every customer. Both readings are wrong. "Not set" is its own state, and the code must decide on purpose what it does with it.
 
 !figure[unknown-states] Three results, three shapes, three phrases. "Not checked" never borrows the green of a real pass, and a tile that did not load says so.
+
+## How the zero gets in
+
+Before the fixes, it helps to know the usual routes. In practice, an unmeasured zero rarely comes from one bad decision. It comes from a default that nobody questioned.
+
+- **A schema default.** A column has a default of 0 and allows no null. Every old row and every failed write then becomes a measured zero.
+- **A fallback in code.** An expression such as `value ?? 0` turns a missing value into a number at the first place that needs one. Later code cannot tell the difference.
+- **An error handler that returns an empty result.** The query fails, the handler returns an empty list, and the screen shows "0 results".
+- **An aggregate that skips missing rows.** A database sum ignores null values without a warning, so the total looks complete.
+- **A chart that needs a number.** The charting library cannot draw a gap, so the developer fills it with 0.
+
+Each route is a convenience for the developer and a cost for the reader. The rules below close these routes one by one.
 
 ## Rules that I use
 
@@ -83,9 +108,53 @@ function formatTotal(total: Total): string {
 
 The screen then shows "at least $12.40 (3 calls not measured)". "At least" is correct, because a cost cannot be negative. The reader sees the gap and can decide whether it matters.
 
+The same idea works for the other kinds. The next sketch gives each kind its own words and treats a limit that is not set as a decision, not as a number. The policy in it is only an example. The point is that the code must choose.
+
+```ts
+type UnknownKind = 'notMeasured' | 'notSet' | 'notLoaded' | 'notChecked';
+
+function words(kind: UnknownKind): string {
+  switch (kind) {
+    case 'notMeasured':
+      return 'not measured';
+    case 'notSet':
+      return 'not set';
+    case 'notLoaded':
+      return 'not loaded';
+    case 'notChecked':
+      return 'not checked';
+  }
+}
+
+type Limit = { kind: 'set'; max: number } | { kind: 'notSet' };
+
+function mayContinue(used: number, limit: Limit): 'yes' | 'no' | 'ask-an-operator' {
+  if (limit.kind === 'notSet') return 'ask-an-operator'; // neither unlimited nor zero
+  return used < limit.max ? 'yes' : 'no';
+}
+```
+
 ## A test that finds the problem
 
 For each number on a screen, ask one question: "What does the screen show when the value does not exist?" Then write a test for that case. In my experience, this test fails on the first run more often than any other test.
+
+## What this does not show
+
+These rules come from my own platform, and I have not measured how often an unmeasured zero caused a wrong decision there. The rules do not make a measured value correct. They only keep a missing value from posing as one.
+
+Three limits are worth knowing. A null can be misread too, for example by a report tool that treats it as 0 in an export. The word "at least" is valid only for values that cannot be negative. And old rows with a false zero stay false: the fix is forward-only, and I label the period instead of repairing it.
+
+## How to apply this in your own team
+
+A regulated IT department can start with a small review of its reporting data.
+
+1. **Search the schema for defaults.** List every numeric column with a default of 0 and ask for each one: is a zero here a measurement?
+2. **Name the kinds of unknown** that your data has, and agree on one phrase for each. The table above is a starting point.
+3. **Check each report and each dashboard** for the case "the source is missing". Write the test first, and watch it fail.
+4. **State the gap in every total** that an auditor or a manager reads, for example "42 of 45 records included".
+5. **Treat a migration as a decision.** When you add a field, decide what the old rows hold, and write the decision in the change record.
+
+Each step is small, and each leaves evidence that a reviewer can read.
 
 ## Why an auditor cares
 

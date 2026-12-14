@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>How I overcome hidden coupling by fixing the shared helper, not the caller · Philipp Heider</title>
-<meta name="description" content="When the same assumption lives in many places, a fix in one place makes the system disagree with itself. This is the rule that I use to fix such an assumption one time, in the correct place.">
+<meta name="description" content="When the same assumption lives in many places, a fix in one place makes the system disagree with itself. This is the rule that I use to fix such an assumption one time, in the correct place, and four kinds of copied assumption to look for.">
 <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex, noai, noimageai">
 <meta name="googlebot" content="noindex, nofollow, noarchive, nosnippet, noimageindex, noai, noimageai">
 <meta name="bingbot" content="noindex, nofollow, noarchive, nosnippet, noimageindex, noai, noimageai">
@@ -32,17 +32,22 @@
     <a class="back" href="/#posts">All posts</a>
     <p class="eyebrow"><span>12 / 17</span><span>Architecture</span></p>
     <h1>How I overcome hidden coupling by fixing the shared helper, not the caller</h1>
-    <p class="lead">When the same assumption lives in many places, a fix in one place makes the system disagree with itself. This is the rule that I use to fix such an assumption one time, in the correct place.</p>
-    <p class="byline"><strong>Philipp Heider</strong><time datetime="2026-12-14">2026-12-14</time><span>4 min read</span></p>
-    <section class="takeaways" aria-label="Key takeaways"><h2>Key takeaways</h2><ul><li>A copied assumption is a coupling that the code does not show.</li><li>Fix it in the shared primitive, then check every caller again, because someone tuned some callers on the old behaviour.</li><li>If you cannot fix all callers now, record the debt by name. Never leave a silent difference.</li><li>A small test can stop new copies of the rule.</li></ul></section>
+    <p class="lead">When the same assumption lives in many places, a fix in one place makes the system disagree with itself. This is the rule that I use to fix such an assumption one time, in the correct place, and four kinds of copied assumption to look for.</p>
+    <p class="byline"><strong>Philipp Heider</strong><time datetime="2026-12-14">2026-12-14</time><span>7 min read</span></p>
+    <section class="takeaways" aria-label="Key takeaways"><h2>Key takeaways</h2><ul><li>A copied assumption is a coupling that the code does not show. Look for four kinds: a budget, a notation, a rule and a wording.</li><li>Fix it in the shared primitive, then check every caller again, because someone tuned some callers on the old behaviour.</li><li>If you cannot fix all callers now, record the debt by name, with an owner and a review date.</li><li>A small test can stop new copies of the rule, but a search for callers cannot find a private copy.</li></ul></section>
   </div></header>
   <div class="wrap narrow">
     <div class="prose">
 <p>Some decisions in a code base live in one shared place. Others exist only as copies. From the outside they look the same, until somebody changes one copy.</p>
+<p>The problem is easy to state. A convention that many callers share, but that no module owns, is a coupling that nobody can see. The central idea is one rule. When you fix such a convention, fix the shared primitive and check every caller again. If you cannot, write the debt down by name.</p>
 <h2 id="what-a-copied-assumption-looks-like">What a copied assumption looks like</h2>
 <p>These are typical examples:</p>
 <ul><li>a token budget for model calls</li><li>the decimal mark that a number reader expects</li><li>a list of abbreviations that do not end a sentence, for example “e.g.” or “Dr.”</li><li>a threshold for “similar enough”</li></ul>
 <p>Each copy starts as a good local decision. A developer needs the value, writes it, and the feature works. Months later, the system has five copies of the same idea. They look independent, but they must agree. That is a coupling, and nothing in the code shows it.</p>
+<h2 id="four-kinds-of-copied-convention">Four kinds of copied convention</h2>
+<p>It helps to know what to look for. I use four kinds. Each has a case from my own platform.</p>
+<ul><li><strong>A budget.</strong> A size limit that was tuned on one model. A verifier that checks a claim needs room to think before it gives its verdict. With a very small output cap, a reasoning model can use the whole cap on thinking and return an empty reply. The parser then abstains, and the check silently does nothing. The rule I follow for verifier calls is a generous floor for the output size, even when the verdict is one line.</li><li><strong>A notation.</strong> How a number is written. A grouped number such as “2 000” or “1’250” must be one number in every reader. When one reader splits it into two, a figure check can compare the wrong values. I moved several readers onto one shared list of group marks.</li><li><strong>A rule.</strong> A calculation that decides “the same”. In one feature, a comparison had its own rounding rule. A test over generated number pairs showed that it refused pairs that the shared rule accepts. Every difference was an exact tie, such as 10.25 against 10.2. I replaced the copy by a call to the shared rule.</li><li><strong>A wording.</strong> Text that tells a model who it is. The main writer once ran with a generic persona and never saw the instructions of its own agent. Later, one function rendered the persona text for the writing paths, so that they cannot drift apart.</li></ul>
+<p>A further case shows the same trap in a request option. One request option was copied into the main writer and into each verifier. When a new model generation refused that option, a fix in the writer alone would have broken every verifier on the same model. One rule table now answers for both.</p>
 <h2 id="how-it-breaks">How it breaks</h2>
 <p>A user reports a problem in one feature. A developer finds the cause: the local copy of the assumption is wrong. The developer fixes that copy, and the ticket closes.</p>
 <p>Now the system disagrees with itself. One part splits a sentence after “Dr.”, and another part does not. The first part gives a fact one ID, and the second part gives the same fact a different ID. The next bug appears in a feature that nobody changed.</p>
@@ -53,28 +58,45 @@
 <ol><li><strong>Fix the primitive.</strong> Move the assumption into one shared place, make every caller use it, and then check each caller again.</li><li><strong>Record the debt.</strong> If I cannot fix all callers now, I record a named follow-up with the list of callers.</li></ol>
 <p>I never leave a silent difference. The last part of step 1 is the one that people skip: a caller that someone tuned on the old value can become worse with the correct value. For example, somebody chose the threshold of a judge with the old sentence splitter. The new splitter makes some sentences longer, and the old threshold no longer fits. So the threshold needs a new measurement (see <a href="/posts/test-ai-judge-on-unseen-data/">the post about AI judges</a>).</p>
 <p>I call this rule <em>shared-primitive discipline</em>. The cost is real: a fix of one line becomes a fix plus a check of five callers. But you can see that cost, and you pay it once. You cannot see the cost of a hidden coupling, and you pay it again with each new bug.</p>
+<p>A recorded debt needs a name, an owner and a date. Exceptions to my schema drift check carry an owner and a review date. After that date, the build turns red unless I justify the exception again with a measurement.</p>
 <h2 id="how-to-find-the-copies">How to find the copies</h2>
-<ul><li>Search for the literal value: the number, the list item, the regular expression.</li><li>Search for the concept, not only the value. Two copies can have different values for the same idea.</li><li>Read the tests. A test that pins a value often shows a copy that nobody remembers.</li></ul>
+<ul><li>Search for the literal value: the number, the list item, the regular expression.</li><li>Search for the concept, not only the value. Two copies can have different values for the same idea.</li><li>Read the tests. A test that pins a value often shows a copy that nobody remembers.</li><li>Do not trust a search for callers. A private reimplementation has no caller to find. In one case, a script broke a safety rule for months. It did not call the shared helper but carried its own local version, so every search for callers came back clean.</li></ul>
 <h2 id="an-example">An example</h2>
 <p>Before the fix, two modules each keep their own list:</p>
 <figure class="code"><div class="code-head"><span class="code-lang">TypeScript</span><button class="code-copy" type="button" hidden>Copy</button></div><pre><code><span class="t-comment">// sentence-split.ts</span>
-<span class="t-kw">const</span> <span class="t-type">NO_BREAK_AFTER</span> = [<span class="t-string">'e.g.'</span>, <span class="t-string">'i.e.'</span>, <span class="t-string">'Dr.'</span>];
+<span class="t-kw">const</span> noBreakAfter = [<span class="t-string">'e.g.'</span>, <span class="t-string">'i.e.'</span>, <span class="t-string">'Dr.'</span>];
 
 <span class="t-comment">// fact-ids.ts: written later, copied from memory</span>
-<span class="t-kw">const</span> <span class="t-type">ABBREVIATIONS</span> = [<span class="t-string">'e.g.'</span>, <span class="t-string">'Dr.'</span>, <span class="t-string">'Fig.'</span>];</code></pre></figure>
+<span class="t-kw">const</span> abbreviations = [<span class="t-string">'e.g.'</span>, <span class="t-string">'Dr.'</span>, <span class="t-string">'Fig.'</span>];</code></pre></figure>
 <p>After the fix, one module owns the list, and both callers import it:</p>
 <figure class="code"><div class="code-head"><span class="code-lang">TypeScript</span><button class="code-copy" type="button" hidden>Copy</button></div><pre><code><span class="t-comment">// text/abbreviations.ts: the only list. Callers import it, never extend it.</span>
-<span class="t-kw">export</span> <span class="t-kw">const</span> <span class="t-type">NO_SENTENCE_END_AFTER</span>: <span class="t-kw">readonly</span> <span class="t-type">string</span>[] = [
+<span class="t-kw">export</span> <span class="t-kw">const</span> noSentenceEndAfter: <span class="t-kw">readonly</span> <span class="t-type">string</span>[] = [
   <span class="t-string">'e.g.'</span>, <span class="t-string">'i.e.'</span>, <span class="t-string">'Dr.'</span>, <span class="t-string">'Fig.'</span>, <span class="t-string">'z. B.'</span>,
 ];</code></pre></figure>
 <p>A small test stops new copies:</p>
-<figure class="code"><div class="code-head"><span class="code-lang">TypeScript</span><button class="code-copy" type="button" hidden>Copy</button></div><pre><code><span class="t-fn">it</span>(<span class="t-string">'declares the abbreviation list in one module only'</span>, () =&gt; {
+<figure class="code"><div class="code-head"><span class="code-lang">TypeScript</span><button class="code-copy" type="button" hidden>Copy</button></div><pre><code><span class="t-kw">interface</span> <span class="t-type">SourceFile</span> {
+  path: <span class="t-type">string</span>;
+  content: <span class="t-type">string</span>;
+}
+
+declare <span class="t-kw">function</span> <span class="t-fn">sourceFiles</span>(): <span class="t-type">SourceFile</span>[];
+declare <span class="t-kw">function</span> <span class="t-fn">it</span>(name: <span class="t-type">string</span>, body: () =&gt; <span class="t-kw">void</span>): <span class="t-kw">void</span>;
+declare <span class="t-kw">function</span> <span class="t-fn">expect</span>(value: <span class="t-type">unknown</span>): { <span class="t-fn">toEqual</span>(expected: <span class="t-type">unknown</span>): <span class="t-kw">void</span> };
+
+<span class="t-fn">it</span>(<span class="t-string">'declares the abbreviation list in one module only'</span>, () =&gt; {
   <span class="t-kw">const</span> copies = <span class="t-fn">sourceFiles</span>()
     .<span class="t-fn">filter</span>((file) =&gt; file.path !== <span class="t-string">'text/abbreviations.ts'</span>)
     .<span class="t-fn">filter</span>((file) =&gt; file.content.<span class="t-fn">includes</span>(<span class="t-string">"'e.g.'"</span>));
   <span class="t-fn">expect</span>(copies).<span class="t-fn">toEqual</span>([]);
 });</code></pre></figure>
 <p>The test is crude: it only finds copies that look like the original. But it makes the rule visible to the next developer, and that is its main job.</p>
+<h2 id="what-this-does-not-show">What this does not show</h2>
+<p>This is one developer’s practice on one code base, and I have not counted how many bugs it prevented. A shared primitive has a cost of its own: it couples all callers to one decision. A mistake in it reaches all of them at once. That is the reason for the second look at each caller.</p>
+<p>Not every duplication is a problem. Two small pieces of code that only look alike, but change for different reasons, are better left apart. A merge of such code produces a wrong abstraction. The test in this post also finds only copies that look like the original. It is a reminder, not a proof.</p>
+<h2 id="how-to-apply-this-in-your-own-team">How to apply this in your own team</h2>
+<p>A regulated IT team can use the rule as a part of change control.</p>
+<ol><li><strong>Keep a short register of shared conventions.</strong> For each one, name the owning module: number formats, rounding, abbreviations, limits, wording of standard texts.</li><li><strong>Attach an impact list to a change of a primitive.</strong> The list names every caller, and the reviewer ticks each one off.</li><li><strong>Record which version of a primitive a calibration or validation used.</strong> When the primitive changes, the dependent validations become visible.</li><li><strong>Write an unfixed difference as a debt.</strong> It has a name, an owner, a review date and a consequence when the date passes.</li><li><strong>Add one guard test per primitive.</strong> It does not need to be clever. It needs to fail when somebody adds a new copy.</li></ol>
+<p>These steps give an auditor a clear answer to the question: “Where is this rule defined, and who checked everyone who uses it?”</p>
 <h2 id="one-more-question-before-you-close-a-bug">One more question before you close a bug</h2>
 <p>Before I close a bug, I ask: “Where else does the code make the same assumption?” If the answer is “nowhere”, the bug is closed. If the answer is “in four other places”, it was never one bug. It was a missing shared primitive.</p>
     </div>

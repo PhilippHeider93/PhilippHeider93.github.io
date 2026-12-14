@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Why &quot;unknown&quot; is not zero · Philipp Heider</title>
-<meta name="description" content="Zero is a measurement. Unknown is the absence of a measurement. When software stores both as 0, people make decisions on numbers that nobody measured.">
+<meta name="description" content="Zero is a measurement. Unknown is the absence of a measurement. When software stores both as 0, people make decisions on numbers that nobody measured. This post names four kinds of unknown and shows how to keep them apart.">
 <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex, noai, noimageai">
 <meta name="googlebot" content="noindex, nofollow, noarchive, nosnippet, noimageindex, noai, noimageai">
 <meta name="bingbot" content="noindex, nofollow, noarchive, nosnippet, noimageindex, noai, noimageai">
@@ -32,15 +32,19 @@
     <a class="back" href="/#posts">All posts</a>
     <p class="eyebrow"><span>06 / 17</span><span>Data honesty</span></p>
     <h1>Why “unknown” is not zero</h1>
-    <p class="lead">Zero is a measurement. Unknown is the absence of a measurement. When software stores both as 0, people make decisions on numbers that nobody measured.</p>
-    <p class="byline"><strong>Philipp Heider</strong><time datetime="2026-12-14">2026-12-14</time><span>4 min read</span></p>
-    <section class="takeaways" aria-label="Key takeaways"><h2>Key takeaways</h2><ul><li>A 0 says “we measured, and the result is zero”. Use it only when that is true.</li><li>Put “not measured” into the type, so the compiler finds every place that ignores it.</li><li>Show unknown values in words: “not measured”, “not loaded”, “not checked”. Never as 0, and never in green.</li><li>A total over partly unknown values is partly unknown. Show how many values are not there.</li></ul></section>
+    <p class="lead">Zero is a measurement. Unknown is the absence of a measurement. When software stores both as 0, people make decisions on numbers that nobody measured. This post names four kinds of unknown and shows how to keep them apart.</p>
+    <p class="byline"><strong>Philipp Heider</strong><time datetime="2026-12-14">2026-12-14</time><span>7 min read</span></p>
+    <section class="takeaways" aria-label="Key takeaways"><h2>Key takeaways</h2><ul><li>A 0 says “we measured, and the result is zero”. Use it only when that is true.</li><li>Name the kind of unknown: not measured, not set, not loaded or not checked. Each kind needs its own words on the screen.</li><li>Put the unknown into the type, so the compiler finds every place that ignores it. A total over partly unknown values is partly unknown.</li><li>Test each number on a screen with the case “the value does not exist”.</li></ul></section>
   </div></header>
   <div class="wrap narrow">
     <div class="prose">
 <p>Software often stores “no value” as 0. It is convenient: the column needs no null, the chart needs a number, and the sum works.</p>
 <p>But a 0 makes a statement. It says: “We measured, and the result is zero.” When nobody measured, the 0 is a false statement. It is also a statement that nobody will question, because it looks like data.</p>
-<p>I call this an <em>unmeasured zero</em>. It can appear in any sector, for example as a claim amount stored as 0 when it is not known, or a failed screening stored as “no hit”. I found it in four different places in my own systems.</p>
+<p>I call this an <em>unmeasured zero</em>. It can appear in any sector. Two examples are a claim amount stored as 0 when it is not known, and a failed screening stored as “no hit”. The central idea is simple. Every number in a record needs a state beside it, and “unknown” has several kinds that must not share one symbol.</p>
+<h2 id="four-kinds-of-unknown">Four kinds of unknown</h2>
+<p>“Unknown” is not one thing. Each kind has a different cause, and a reader needs different words for each.</p>
+<div class="table-wrap"><table><thead><tr><th scope="col">Kind</th><th scope="col">Meaning</th><th scope="col">Example</th><th scope="col">Words on screen</th></tr></thead><tbody><tr><td>Not measured</td><td>The value could exist, but nobody recorded it</td><td>A column added later, so older rows hold nothing</td><td>“not measured”</td></tr><tr><td>Not set</td><td>Nobody decided the value</td><td>A limit or an allowance that no administrator has entered</td><td>“not set”</td></tr><tr><td>Not loaded</td><td>A measurement exists, but this read failed</td><td>A dashboard request that timed out</td><td>“not loaded”</td></tr><tr><td>Not checked</td><td>A check was due, but it did not run</td><td>A screening that was skipped because a service was down</td><td>“not checked”</td></tr></tbody></table></div>
+<p>A measured zero is the fifth state, and it is the only one that may show a 0. A related case is a value that is still open. For example, the origin of a text can be unsettled. A record should then say “unknown”, and never “none”, because “none” claims that the origin was checked.</p>
 <h2 id="four-places-where-an-unmeasured-zero-hides">Four places where an unmeasured zero hides</h2>
 <h3 id="cost-records">Cost records</h3>
 <p>My usage records store the tokens of each AI call, also the tokens that the provider read from its prompt cache. An older version of the code did not record that number. It stored 0. So for that period, a 0 means “never measured”, not “no cache hits”. Nobody can repair the old rows, because the counts never existed. A query over a period that includes the fix mixes the old zeros with real values.</p>
@@ -54,6 +58,10 @@
 <h3 id="limits">Limits</h3>
 <p>A plan can have a limit that is “not set”. If the code reads “not set” as “unlimited”, a configuration error gives away unlimited use. If the code reads “not set” as 0, a configuration error blocks every customer. Both readings are wrong. “Not set” is its own state, and the code must decide on purpose what it does with it.</p>
 <figure class="fig"><div class="fig-frame"><svg viewBox="0 0 720 200" role="img" aria-labelledby="us-t"><title id="us-t">Three results with three shapes and three phrases, and a dashboard tile that shows not loaded instead of 0.</title><defs><marker id="us-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 1 9 5 0 9z" class="arrow"/></marker><marker id="us-aa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 1 9 5 0 9z" class="arrow-accent"/></marker><marker id="us-as" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 1 9 5 0 9z" class="arrow-signal"/></marker></defs><text x="0" y="14" class="t-small">Three results, three shapes</text><circle cx="14" cy="48" r="8" class="dot-accent"/><text x="36" y="46" class="t-label">Checked · no problems</text><text x="36" y="66" class="t-small">the check ran and found nothing</text><rect x="3" y="98" width="23" height="20" rx="4" class="box"/><text x="14.5" y="113" text-anchor="middle">3</text><text x="36" y="106" class="t-label">Checked · 3 problems</text><text x="36" y="126" class="t-small">the check ran and found problems</text><circle cx="14" cy="168" r="8" class="box-dashed"/><text x="36" y="166" class="t-label t-signal">Not checked</text><text x="36" y="186" class="t-small">the check did not run: never green, never 0</text><line x1="396" y1="8" x2="396" y2="192" class="rule"/><text x="420" y="14" class="t-small">A tile that did not load</text><rect x="420" y="34" width="140" height="92" rx="10" class="box-soft"/><text x="436" y="58" class="t-small">Users this week</text><text x="436" y="104" class="t-big">0</text><text x="420" y="150" class="t-small">invents a fact</text><rect x="580" y="34" width="140" height="92" rx="10" class="box-soft"/><text x="596" y="58" class="t-small">Users this week</text><text x="596" y="98" class="t-signal">not loaded</text><text x="580" y="150" class="t-small t-accent">says what happened</text></svg></div><figcaption><b>Figure 1.</b> Three results, three shapes, three phrases. “Not checked” never borrows the green of a real pass, and a tile that did not load says so.</figcaption></figure>
+<h2 id="how-the-zero-gets-in">How the zero gets in</h2>
+<p>Before the fixes, it helps to know the usual routes. In practice, an unmeasured zero rarely comes from one bad decision. It comes from a default that nobody questioned.</p>
+<ul><li><strong>A schema default.</strong> A column has a default of 0 and allows no null. Every old row and every failed write then becomes a measured zero.</li><li><strong>A fallback in code.</strong> An expression such as <code>value ?? 0</code> turns a missing value into a number at the first place that needs one. Later code cannot tell the difference.</li><li><strong>An error handler that returns an empty result.</strong> The query fails, the handler returns an empty list, and the screen shows “0 results”.</li><li><strong>An aggregate that skips missing rows.</strong> A database sum ignores null values without a warning, so the total looks complete.</li><li><strong>A chart that needs a number.</strong> The charting library cannot draw a gap, so the developer fills it with 0.</li></ul>
+<p>Each route is a convenience for the developer and a cost for the reader. The rules below close these routes one by one.</p>
 <h2 id="rules-that-i-use">Rules that I use</h2>
 <ol><li>Use null, or an explicit state, for “not measured”. Use 0 only for a measured zero.</li><li>Make the type show the difference. A type like <code>number | null</code> forces each caller to handle the unknown case.</li><li>Never show an unknown value as a number. Use words: “not measured”, “not loaded”, “not checked”.</li><li>Never show “not checked” in green. Green means “verified”.</li><li>When you add a new field to old records, do not fill the old rows with 0. Leave them null, or mark them “before this feature”.</li></ol>
 <p>The cost of these rules is more code at each place that shows a value. I accept it, because each new branch replaces a place where the old code reported something that nobody had measured.</p>
@@ -82,8 +90,37 @@
   <span class="t-kw">return</span> <span class="t-string">`at least ${sum} (${total.notMeasured} calls not measured)`</span>;
 }</code></pre></figure>
 <p>The screen then shows “at least $12.40 (3 calls not measured)”. “At least” is correct, because a cost cannot be negative. The reader sees the gap and can decide whether it matters.</p>
+<p>The same idea works for the other kinds. The next sketch gives each kind its own words and treats a limit that is not set as a decision, not as a number. The policy in it is only an example. The point is that the code must choose.</p>
+<figure class="code"><div class="code-head"><span class="code-lang">TypeScript</span><button class="code-copy" type="button" hidden>Copy</button></div><pre><code><span class="t-kw">type</span> <span class="t-type">UnknownKind</span> = <span class="t-string">'notMeasured'</span> | <span class="t-string">'notSet'</span> | <span class="t-string">'notLoaded'</span> | <span class="t-string">'notChecked'</span>;
+
+<span class="t-kw">function</span> <span class="t-fn">words</span>(kind: <span class="t-type">UnknownKind</span>): <span class="t-type">string</span> {
+  <span class="t-kw">switch</span> (kind) {
+    <span class="t-kw">case</span> <span class="t-string">'notMeasured'</span>:
+      <span class="t-kw">return</span> <span class="t-string">'not measured'</span>;
+    <span class="t-kw">case</span> <span class="t-string">'notSet'</span>:
+      <span class="t-kw">return</span> <span class="t-string">'not set'</span>;
+    <span class="t-kw">case</span> <span class="t-string">'notLoaded'</span>:
+      <span class="t-kw">return</span> <span class="t-string">'not loaded'</span>;
+    <span class="t-kw">case</span> <span class="t-string">'notChecked'</span>:
+      <span class="t-kw">return</span> <span class="t-string">'not checked'</span>;
+  }
+}
+
+<span class="t-kw">type</span> <span class="t-type">Limit</span> = { kind: <span class="t-string">'set'</span>; max: <span class="t-type">number</span> } | { kind: <span class="t-string">'notSet'</span> };
+
+<span class="t-kw">function</span> <span class="t-fn">mayContinue</span>(used: <span class="t-type">number</span>, limit: <span class="t-type">Limit</span>): <span class="t-string">'yes'</span> | <span class="t-string">'no'</span> | <span class="t-string">'ask-an-operator'</span> {
+  <span class="t-kw">if</span> (limit.kind === <span class="t-string">'notSet'</span>) <span class="t-kw">return</span> <span class="t-string">'ask-an-operator'</span>; <span class="t-comment">// neither unlimited nor zero</span>
+  <span class="t-kw">return</span> used &lt; limit.max ? <span class="t-string">'yes'</span> : <span class="t-string">'no'</span>;
+}</code></pre></figure>
 <h2 id="a-test-that-finds-the-problem">A test that finds the problem</h2>
 <p>For each number on a screen, ask one question: “What does the screen show when the value does not exist?” Then write a test for that case. In my experience, this test fails on the first run more often than any other test.</p>
+<h2 id="what-this-does-not-show">What this does not show</h2>
+<p>These rules come from my own platform, and I have not measured how often an unmeasured zero caused a wrong decision there. The rules do not make a measured value correct. They only keep a missing value from posing as one.</p>
+<p>Three limits are worth knowing. A null can be misread too, for example by a report tool that treats it as 0 in an export. The word “at least” is valid only for values that cannot be negative. And old rows with a false zero stay false: the fix is forward-only, and I label the period instead of repairing it.</p>
+<h2 id="how-to-apply-this-in-your-own-team">How to apply this in your own team</h2>
+<p>A regulated IT department can start with a small review of its reporting data.</p>
+<ol><li><strong>Search the schema for defaults.</strong> List every numeric column with a default of 0 and ask for each one: is a zero here a measurement?</li><li><strong>Name the kinds of unknown</strong> that your data has, and agree on one phrase for each. The table above is a starting point.</li><li><strong>Check each report and each dashboard</strong> for the case “the source is missing”. Write the test first, and watch it fail.</li><li><strong>State the gap in every total</strong> that an auditor or a manager reads, for example “42 of 45 records included”.</li><li><strong>Treat a migration as a decision.</strong> When you add a field, decide what the old rows hold, and write the decision in the change record.</li></ol>
+<p>Each step is small, and each leaves evidence that a reviewer can read.</p>
 <h2 id="why-an-auditor-cares">Why an auditor cares</h2>
 <p>An auditor reads a record and believes it. A record that says “0 findings” is evidence that a check ran. If the check did not run, the record is false evidence. So a record must state what was not measured as plainly as what was.</p>
     </div>

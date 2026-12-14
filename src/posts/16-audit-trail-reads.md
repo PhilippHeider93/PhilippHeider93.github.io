@@ -10,7 +10,7 @@ related: tenant-isolation, erasure-and-audit-trail
 
 FDA 21 CFR Part 11 and EU GMP Annex 11 ask for an audit trail: a record of who changed what, and when. Banks and insurers have comparable duties for the integrity of their records. In my platform, each record also carries a checksum of the record before it. A changed or deleted record then breaks the chain, and a check can find it.
 
-In this post, the "change log" is the record of who changed what, and an "access log" is a second record of who looked at what. The rule that I follow: keep them apart, and never let a read write into the change log.
+Here, the "change log" is the record of who changed what, and an "access log" is a second record of who looked at what. The rule that I follow: keep them apart, and never let a read write into the change log.
 
 Regulated customers and their auditors ask for both records, so a system must know which one it keeps and why.
 
