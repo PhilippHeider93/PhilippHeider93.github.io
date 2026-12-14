@@ -438,7 +438,7 @@ def main() -> None:
     write('.well-known/tdmrep.json', TDMREP)
 
     rows = '\n'.join(post_row(p) for p in posts)
-    home = (SRC / 'pages' / 'home.html').read_text(encoding='utf-8').replace('{{POSTS}}', rows).replace('{{COUNT_WORD}}', NUMBER_WORDS.get(len(posts), str(len(posts))))
+    home = (SRC / 'pages' / 'home.html').read_text(encoding='utf-8').replace('{{POSTS}}', rows).replace('{{PORTRAIT}}', (SRC / 'pages' / 'portrait.svg').read_text(encoding='utf-8').strip()).replace('{{COUNT_WORD}}', NUMBER_WORDS.get(len(posts), str(len(posts))))
     write('index.html', page(SITE_NAME, SITE_TAGLINE + '.', home, current='posts'))
 
     about = (SRC / 'pages' / 'about.html').read_text(encoding='utf-8')
