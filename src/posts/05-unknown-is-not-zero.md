@@ -1,7 +1,8 @@
 ---
 title: Why "unknown" is not zero
-rank: 6
+rank: 5
 area: honesty
+group: trust
 date: 2026-12-14
 summary: Zero is a measurement. Unknown is the absence of a measurement. When software stores both as 0, people make decisions on numbers that nobody measured. This post names four kinds of unknown and shows how to keep them apart.
 takeaways: A 0 says "we measured, and the result is zero". Use it only when that is true. | Name the kind of unknown: not measured, not set, not loaded or not checked. Each kind needs its own words on the screen. | Put the unknown into the type, so the compiler finds every place that ignores it. A total over partly unknown values is partly unknown. | Test each number on a screen with the case "the value does not exist".

@@ -1,7 +1,8 @@
 ---
 title: Observations of reasoning effort: on short verdicts, more thinking bought no accuracy
-rank: 5
+rank: 15
 area: models
+group: production
 date: 2026-12-14
 summary: More reasoning effort is often assumed to give better answers. On short verdicts, my measurement found no gain: every setting was correct, and more effort only made the length of the reply harder to predict.
 takeaways: On a short verdict task, every effort setting was correct on every call. The extra thinking bought nothing. | There was no clear staircase: "medium" used about as many tokens as no setting at all. | The range of the output length matters more than its mean, because thinking tokens and the answer share one budget. | For short verdicts, use the lowest effort that the model supports, and measure the range on your own prompts.

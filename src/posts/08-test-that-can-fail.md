@@ -1,7 +1,8 @@
 ---
 title: How to ensure a test can fail
-rank: 4
+rank: 8
 area: testing
+group: build
 date: 2026-12-14
 summary: A test that cannot fail gives the same false assurance as a safeguard that cannot fail. These are the rules I use to prove that each test can catch the error that it is for.
 takeaways: Red first: see the test fail on the old code before you trust it on the new code. | Add a positive control. An empty comparison passes for nothing at all. | Remove a line on purpose. If every test stays green, the test is weak or the line is not necessary. | Never rerun a test or weaken an assertion to get green. Find the cause.

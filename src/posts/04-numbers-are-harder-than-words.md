@@ -1,7 +1,8 @@
 ---
 title: Why numbers are harder than words
-rank: 9
+rank: 4
 area: numbers
+group: trust
 date: 2026-12-14
 summary: An AI model can paraphrase a sentence and keep its meaning. A number has no paraphrase. These are my lessons about numbers in real documents, in more than one language.
 takeaways: The same value has many written forms, and one written form can have two values. | "Ambiguous" is a valid result. A guess is a silent error. | An ambiguous number must not confirm a claim, and it must not contradict a claim. | Compare values on their written digits, not on binary floating-point numbers, and compare a range end by end.

@@ -1,7 +1,8 @@
 ---
 title: How I overcome hidden coupling by fixing the shared helper, not the caller
-rank: 12
+rank: 10
 area: architecture
+group: build
 date: 2026-12-14
 summary: When the same assumption lives in many places, a fix in one place makes the system disagree with itself. This is the rule that I use to fix such an assumption one time, in the correct place, and four kinds of copied assumption to look for.
 takeaways: A copied assumption is a coupling that the code does not show. Look for four kinds: a budget, a notation, a rule and a wording. | Fix it in the shared primitive, then check every caller again, because someone tuned some callers on the old behaviour. | If you cannot fix all callers now, record the debt by name, with an owner and a review date. | A small test can stop new copies of the rule, but a search for callers cannot find a private copy.

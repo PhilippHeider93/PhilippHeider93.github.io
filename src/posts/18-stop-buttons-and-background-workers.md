@@ -1,7 +1,8 @@
 ---
 title: Observations of Stop buttons and background workers
-rank: 13
+rank: 18
 area: operations
+group: production
 date: 2026-12-14
 summary: A Stop button is easy in a demo and difficult in production. These are four lessons from the time when long AI jobs moved into separate worker processes, and a list of what a stopped job can leave behind.
 takeaways: An in-memory list of jobs only stops jobs in the same process. Send the stop signal through shared state. | The answer to Stop is "stop requested". Only the process that runs the job knows when it stopped. | Reset only work whose owner is gone. Use a lease with a heartbeat, not a sweep at startup. | Commit AI output as one unit, and treat a closed tab as different from Stop.

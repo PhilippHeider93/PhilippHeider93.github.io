@@ -1,7 +1,8 @@
 ---
 title: How I run a software factory of AI coding agents
-rank: 3
+rank: 6
 area: factory
+group: build
 date: 2026-12-14
 summary: I am one developer, and up to about ten AI coding sessions work for me at the same time. This post is about the rules that keep their work correct, reviewable and under my control.
 takeaways: One coordinator session plans and assigns. Only it asks me for decisions, and only it merges and deploys, with my explicit go. | Each change gets a blind review: a reviewer that did not write it and does not see the author's conclusion. | Each session writes a handover file, so a fresh session continues from facts, not from a long conversation. | Most failures came from parallel work on shared resources, for example the same go to two sessions.

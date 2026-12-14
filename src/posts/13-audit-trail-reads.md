@@ -1,7 +1,8 @@
 ---
 title: Why reading the audit trail must never write to it
-rank: 16
+rank: 13
 area: compliance
+group: compliance
 date: 2026-12-14
 summary: In regulated software, the audit trail records each change. In my system, the screen that shows the audit trail also wrote to it, one record for each time an operator opened it.
 takeaways: The change log records changes. A read changes nothing, so it does not belong in the change log. | If you must know who read what, keep a separate access log with its own purpose. Apply it to every read of that type. | An audit record can contain secrets. Return each field on purpose, never the whole row. | Decide who may read the trail, and test each role against each endpoint.

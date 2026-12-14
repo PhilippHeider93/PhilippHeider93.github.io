@@ -2,6 +2,7 @@
 title: How to ensure an AI safeguard fails loud
 rank: 1
 area: ai
+group: trust
 date: 2026-12-14
 summary: A safeguard that stops working without a signal is worse than no safeguard. Here is how I make every AI check report the times when it could not do its work.
 takeaways: A check that cannot fail loud gives false assurance: people trust the green result and do not look again. | "Not supported" and "no usable answer" mean opposite things. Keep them apart in the type, not only in the log. | Choose the abstain direction of each check on purpose: open (no alarm) or closed (a person reviews). | Test each failure path: an empty reply, a cut reply, a wrong format and a provider error.

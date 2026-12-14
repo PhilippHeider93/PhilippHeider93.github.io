@@ -2,6 +2,7 @@
 title: Why I test an AI judge on data it has never seen
 rank: 2
 area: evals
+group: trust
 date: 2026-12-14
 summary: When you tune a prompt on a test set, the score on that set is no longer a measurement. This is how I keep the scores of my AI checks honest.
 takeaways: A score on the set that you tuned on shows fit, not quality. | Write the pass criteria before the run, and use each held-out set for one decision only. | Calibrate on the model that runs in production, and let a different vendor write the expected answers. | A pure model swap needs a qualification run on a frozen set, not a new calibration.

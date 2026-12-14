@@ -1,7 +1,8 @@
 ---
 title: How to ensure one customer never sees the data of another customer
-rank: 14
+rank: 12
 area: security
+group: compliance
 date: 2026-12-14
 summary: In a multi-tenant system, isolation comes from a set of small rules that every request, query and background job must follow. These are the four ways a boundary fails and the rules that I enforce against them.
 takeaways: Take the tenant from the authenticated session, never from the request. Make the operator override explicit and audited. | Give every query, job and real-time channel the same tenant rule, in one place, and keep a tenant administrator apart from a platform operator. | Give each tenant its own data key, and prove the key before a rotation. | For each endpoint, test the attack: read data of tenant B with a session of tenant A. Let the build fail when a new endpoint has no guard.

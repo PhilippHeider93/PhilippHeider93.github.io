@@ -1,7 +1,8 @@
 ---
 title: Observations of prompt caching in agent loops
-rank: 8
+rank: 16
 area: cost
+group: production
 date: 2026-12-14
 summary: In an agent loop, each call sends the whole history again, so input tokens decide the bill. A prompt cache can remove most of that cost, but only when the prompt is built for it and the measurement counts it.
 takeaways: Measure cache reads, not only tokens. My first records showed the cost without the cache, and a confident zero for the cache. | After the fix, most of the input tokens of the agent were cache reads, on two providers. | On the routes that I tested, the cache worked on whole messages. A message whose end changes was never reused, so put what stays the same first. | An automatic cache can read back an identical request and still never read a request that grew. Test your own route.

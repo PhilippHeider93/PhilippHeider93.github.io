@@ -1,7 +1,8 @@
 ---
 title: Why more retries did not fix my rate limits
-rank: 11
+rank: 17
 area: operations
+group: production
 date: 2026-12-14
 summary: When a model provider answers "too many requests", the first idea is to retry more. I built a retry layer, measured it, and deleted it. The fix was less load, not more patience.
 takeaways: Measure what your client library already does before you add a layer. Mine already retried and respected the server's wait time. | Retries on top of retries multiply requests: three tries in each of two layers already send nine requests for one call. | Limit the calls in flight for each tenant, in a store that every process can read. | Give the limit one key. Two pools with different keys repeat the original problem one layer up.

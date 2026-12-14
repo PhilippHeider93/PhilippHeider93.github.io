@@ -1,7 +1,8 @@
 ---
 title: Why I measure prompt-following and precision separately when I change models
-rank: 18
+rank: 3
 area: models
+group: trust
 date: 2026-12-14
 summary: When I moved my writer to a newer model, it followed my instructions less literally. It was also right more often. These are two different properties, and a model change can move them in opposite directions.
 takeaways: Prompt-following and precision are two properties. Measure both before you change models. | A newer model can apply its own reading to a rule that the old model followed word for word. Read its misses before you rewrite the prompt. | Every block of text that you add to a prompt has side effects. Measure the properties that you did not ask to change. | Decide by the cost of each error: a wrong source is worse than a missing mark.

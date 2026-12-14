@@ -53,6 +53,14 @@ NUMBER_WORDS = {3: 'Three', 4: 'Four', 5: 'Five', 6: 'Six', 7: 'Seven', 8: 'Eigh
                 11: 'Eleven', 12: 'Twelve', 13: 'Thirteen', 14: 'Fourteen', 15: 'Fifteen', 16: 'Sixteen',
                 17: 'Seventeen', 18: 'Eighteen', 19: 'Nineteen', 20: 'Twenty'}
 
+# The home page lists the posts in these groups, in this order; ranks run on across the groups.
+GROUPS = {
+    'trust': ('Trustworthy AI output', 'How I make AI checks honest about what they found and what they could not check.'),
+    'build': ('How I build with AI agents', 'The process, guards and tests that keep many AI coding sessions correct and under my control.'),
+    'compliance': ('Compliance in regulated software', 'AI marking, tenant isolation, audit trails and erasure, where the rules meet the code.'),
+    'production': ('Running AI in production', 'Model settings, cost, rate limits and long-running jobs.'),
+}
+
 AREA_LABELS = {
     'ai': 'AI reliability', 'evals': 'Evaluation', 'honesty': 'Data honesty', 'numbers': 'Text processing',
     'architecture': 'Architecture', 'operations': 'Operations', 'security': 'Security',
@@ -301,11 +309,16 @@ def read_post(path: pathlib.Path) -> dict:
     for line in m.group(1).split('\n'):
         key, _, value = line.partition(':')
         meta[key.strip()] = value.strip()
-    for key in ('title', 'rank', 'area', 'summary', 'date'):
+    for key in ('title', 'rank', 'area', 'group', 'summary', 'date'):
         if not meta.get(key):
             raise SystemExit(f'{path.name}: front matter needs {key}')
     if meta['area'] not in AREA_LABELS:
         raise SystemExit(f'{path.name}: unknown area {meta["area"]}')
+    if meta['group'] not in GROUPS:
+        raise SystemExit(f'{path.name}: unknown group {meta["group"]}')
+    prefix = re.match(r'^(\d+)-', path.stem)
+    if prefix and int(prefix.group(1)) != int(meta['rank']):
+        raise SystemExit(f'{path.name}: the file number must equal the rank ({meta["rank"]}), so the folder lists the posts in site order')
     body_html, toc = markdown(m.group(2))
     takeaways = [t.strip() for t in meta.get('takeaways', '').split(' | ') if t.strip()]
     if not 3 <= len(takeaways) <= 4:
@@ -401,6 +414,17 @@ def post_row(p: dict) -> str:
 </a></li>'''
 
 
+def post_group(key: str, posts: list[dict]) -> str:
+    title, line = GROUPS[key]
+    rows = '\n'.join(post_row(p) for p in posts)
+    return f'''<section class="post-group" aria-labelledby="group-{key}">
+  <div class="group-head"><h3 id="group-{key}">{html.escape(title)}</h3><p>{html.escape(line)}</p></div>
+  <ol class="posts" start="{posts[0]['rank']}">
+{rows}
+  </ol>
+</section>'''
+
+
 def post_page(p: dict, by_slug: dict, total: int) -> str:
     takeaways = ''.join(f'<li>{inline(t)}</li>' for t in p['takeaways'])
     related = []
@@ -466,6 +490,10 @@ def main() -> None:
     ranks = [p['rank'] for p in posts]
     if ranks != list(range(1, len(posts) + 1)):
         raise SystemExit(f'post ranks must be 1..{len(posts)} without gaps, got {ranks}')
+    in_rank_order = [p['group'] for p in posts]
+    in_group_order = sorted(in_rank_order, key=list(GROUPS).index)
+    if in_rank_order != in_group_order:
+        raise SystemExit('ranks must follow the order of GROUPS: each group numbered together, groups in order')
 
     if OUT.exists():
         shutil.rmtree(OUT)
@@ -476,7 +504,7 @@ def main() -> None:
     write('ai.txt', AI_TXT)
     write('.well-known/tdmrep.json', TDMREP)
 
-    rows = '\n'.join(post_row(p) for p in posts)
+    rows = '\n'.join(post_group(key, [p for p in posts if p['group'] == key]) for key in GROUPS if any(p['group'] == key for p in posts))
     home = (SRC / 'pages' / 'home.html').read_text(encoding='utf-8').replace('{{POSTS}}', rows).replace('{{PORTRAIT}}', '\n'.join((SRC / 'pages' / f'portrait-{m}.svg').read_text(encoding='utf-8').strip() for m in ('light', 'dark'))).replace('{{COUNT_WORD}}', NUMBER_WORDS.get(len(posts), str(len(posts))))
     write('index.html', page(SITE_NAME, SITE_TAGLINE + '.', home, current='posts', body_class='home',
                              head_extra=f'<script src="/assets/portrait.js?v={asset_version("portrait.js")}" defer></script>\n'))

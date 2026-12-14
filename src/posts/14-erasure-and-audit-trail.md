@@ -1,7 +1,8 @@
 ---
 title: Observations of the right to erasure and the audit trail
-rank: 17
+rank: 14
 area: compliance
+group: compliance
 date: 2026-12-14
 summary: GDPR gives people the right to have their data erased. A GxP audit trail must keep what happened. When a reviewer writes a name into a comment, the two rules meet in one record.
 takeaways: A conflict between two rules needs a decision, not a default in the code. | Write down the decision, its legal basis and the alternative that you rejected. | Keep identity apart from the record, and bound the free text that enters it. | Tell your customers in their documentation, so they can tell their own users.

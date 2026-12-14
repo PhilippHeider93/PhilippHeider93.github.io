@@ -1,7 +1,8 @@
 ---
 title: How to mark AI-generated text when the origin is unknown
-rank: 15
+rank: 11
 area: compliance
+group: compliance
 date: 2026-12-14
 summary: The EU AI Act asks for a machine-readable mark on AI-generated text. The difficult case is not "AI" or "human". It is the document whose origin the system cannot prove. This post shows the data model, a resolver that returns "unknown", and the questions an auditor asks.
 takeaways: Use more than two values: generated, mixed, assisted, none and unknown. | Never write "none" for a document that the system cannot settle. Write "unknown". | Record the origin of each section when it is written, and derive the mark from those records at export. | If the system cannot write the mark, it must say so: ship the file, and report that the mark is not there.

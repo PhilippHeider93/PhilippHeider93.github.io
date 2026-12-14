@@ -1,7 +1,8 @@
 ---
 title: How to ensure AI coding agents cannot spend money or touch a customer account
-rank: 10
+rank: 7
 area: harness
+group: build
 date: 2026-12-14
 summary: AI coding agents run tests, scripts and AI calls on my development machine all day. Two risks needed guards in code, not instructions: paid calls that nobody approved, and calls through the account of a customer.
 takeaways: An instruction to an agent is a request. A guard in code is a lock. Put the important rules into code. | In development, all AI chat calls go to a local proxy. Any other paid call needs an approved cost estimate first. | A development process can never use the credentials of a customer. Only the two production services can, and they mark themselves at start. | Test the guard itself: a deny rule can block four spellings of a command and miss a fifth.

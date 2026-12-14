@@ -15,7 +15,7 @@
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="/assets/fonts/Inter-Regular.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/Inter-Medium.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/site.css?v=7daa0461b6">
+<link rel="stylesheet" href="/assets/site.css?v=ea7993d89f">
 <script src="/assets/theme.js?v=f9d8fd24f3"></script>
 <script src="/assets/site.js?v=fa5f2352d0" defer></script>
 <script src="/assets/portrait.js?v=578c16d5c6" defer></script>
@@ -50,7 +50,9 @@
     <div class="list-head">
       <h2 id="posts-title">Eighteen lessons from production</h2>
     </div>
-    <ol class="posts">
+<section class="post-group" aria-labelledby="group-trust">
+  <div class="group-head"><h3 id="group-trust">Trustworthy AI output</h3><p>How I make AI checks honest about what they found and what they could not check.</p></div>
+  <ol class="posts" start="1">
 <li class="post-row"><a href="/posts/ai-safeguard-fails-loud/">
   <span class="post-num">01</span>
   <span class="post-main">
@@ -69,62 +71,17 @@
   </span>
   <span class="post-time">6 min</span>
 </a></li>
-<li class="post-row"><a href="/posts/ai-software-factory/">
+<li class="post-row"><a href="/posts/prompt-following-and-precision/">
   <span class="post-num">03</span>
   <span class="post-main">
-    <span class="post-area">Engineering process</span>
-    <span class="post-title">How I run a software factory of AI coding agents</span>
-    <span class="post-sum">I am one developer, and up to about ten AI coding sessions work for me at the same time. This post is about the rules that keep their work correct, reviewable and under my control.</span>
-  </span>
-  <span class="post-time">7 min</span>
-</a></li>
-<li class="post-row"><a href="/posts/test-that-can-fail/">
-  <span class="post-num">04</span>
-  <span class="post-main">
-    <span class="post-area">Testing</span>
-    <span class="post-title">How to ensure a test can fail</span>
-    <span class="post-sum">A test that cannot fail gives the same false assurance as a safeguard that cannot fail. These are the rules I use to prove that each test can catch the error that it is for.</span>
-  </span>
-  <span class="post-time">6 min</span>
-</a></li>
-<li class="post-row"><a href="/posts/reasoning-effort/">
-  <span class="post-num">05</span>
-  <span class="post-main">
     <span class="post-area">Model behaviour</span>
-    <span class="post-title">Observations of reasoning effort: on short verdicts, more thinking bought no accuracy</span>
-    <span class="post-sum">More reasoning effort is often assumed to give better answers. On short verdicts, my measurement found no gain: every setting was correct, and more effort only made the length of the reply harder to predict.</span>
-  </span>
-  <span class="post-time">5 min</span>
-</a></li>
-<li class="post-row"><a href="/posts/unknown-is-not-zero/">
-  <span class="post-num">06</span>
-  <span class="post-main">
-    <span class="post-area">Data honesty</span>
-    <span class="post-title">Why “unknown” is not zero</span>
-    <span class="post-sum">Zero is a measurement. Unknown is the absence of a measurement. When software stores both as 0, people make decisions on numbers that nobody measured. This post names four kinds of unknown and shows how to keep them apart.</span>
+    <span class="post-title">Why I measure prompt-following and precision separately when I change models</span>
+    <span class="post-sum">When I moved my writer to a newer model, it followed my instructions less literally. It was also right more often. These are two different properties, and a model change can move them in opposite directions.</span>
   </span>
   <span class="post-time">7 min</span>
-</a></li>
-<li class="post-row"><a href="/posts/ci-on-my-own-machine/">
-  <span class="post-num">07</span>
-  <span class="post-main">
-    <span class="post-area">CI/CD</span>
-    <span class="post-title">Why “no status” is not a pass: CI and deploys on my own machine</span>
-    <span class="post-sum">My CI runs on a runner on my own machine, and a deploy goes out only for a commit that it verified. The rule that matters most covers the result that is easiest to overlook: no result at all.</span>
-  </span>
-  <span class="post-time">6 min</span>
-</a></li>
-<li class="post-row"><a href="/posts/prompt-caching/">
-  <span class="post-num">08</span>
-  <span class="post-main">
-    <span class="post-area">Cost</span>
-    <span class="post-title">Observations of prompt caching in agent loops</span>
-    <span class="post-sum">In an agent loop, each call sends the whole history again, so input tokens decide the bill. A prompt cache can remove most of that cost, but only when the prompt is built for it and the measurement counts it.</span>
-  </span>
-  <span class="post-time">5 min</span>
 </a></li>
 <li class="post-row"><a href="/posts/numbers-are-harder-than-words/">
-  <span class="post-num">09</span>
+  <span class="post-num">04</span>
   <span class="post-main">
     <span class="post-area">Text processing</span>
     <span class="post-title">Why numbers are harder than words</span>
@@ -132,8 +89,31 @@
   </span>
   <span class="post-time">4 min</span>
 </a></li>
+<li class="post-row"><a href="/posts/unknown-is-not-zero/">
+  <span class="post-num">05</span>
+  <span class="post-main">
+    <span class="post-area">Data honesty</span>
+    <span class="post-title">Why “unknown” is not zero</span>
+    <span class="post-sum">Zero is a measurement. Unknown is the absence of a measurement. When software stores both as 0, people make decisions on numbers that nobody measured. This post names four kinds of unknown and shows how to keep them apart.</span>
+  </span>
+  <span class="post-time">7 min</span>
+</a></li>
+  </ol>
+</section>
+<section class="post-group" aria-labelledby="group-build">
+  <div class="group-head"><h3 id="group-build">How I build with AI agents</h3><p>The process, guards and tests that keep many AI coding sessions correct and under my control.</p></div>
+  <ol class="posts" start="6">
+<li class="post-row"><a href="/posts/ai-software-factory/">
+  <span class="post-num">06</span>
+  <span class="post-main">
+    <span class="post-area">Engineering process</span>
+    <span class="post-title">How I run a software factory of AI coding agents</span>
+    <span class="post-sum">I am one developer, and up to about ten AI coding sessions work for me at the same time. This post is about the rules that keep their work correct, reviewable and under my control.</span>
+  </span>
+  <span class="post-time">7 min</span>
+</a></li>
 <li class="post-row"><a href="/posts/guards-for-ai-coding-agents/">
-  <span class="post-num">10</span>
+  <span class="post-num">07</span>
   <span class="post-main">
     <span class="post-area">Harness engineering</span>
     <span class="post-title">How to ensure AI coding agents cannot spend money or touch a customer account</span>
@@ -141,17 +121,26 @@
   </span>
   <span class="post-time">6 min</span>
 </a></li>
-<li class="post-row"><a href="/posts/rate-limits-and-retries/">
-  <span class="post-num">11</span>
+<li class="post-row"><a href="/posts/test-that-can-fail/">
+  <span class="post-num">08</span>
   <span class="post-main">
-    <span class="post-area">Operations</span>
-    <span class="post-title">Why more retries did not fix my rate limits</span>
-    <span class="post-sum">When a model provider answers “too many requests”, the first idea is to retry more. I built a retry layer, measured it, and deleted it. The fix was less load, not more patience.</span>
+    <span class="post-area">Testing</span>
+    <span class="post-title">How to ensure a test can fail</span>
+    <span class="post-sum">A test that cannot fail gives the same false assurance as a safeguard that cannot fail. These are the rules I use to prove that each test can catch the error that it is for.</span>
   </span>
-  <span class="post-time">5 min</span>
+  <span class="post-time">6 min</span>
+</a></li>
+<li class="post-row"><a href="/posts/ci-on-my-own-machine/">
+  <span class="post-num">09</span>
+  <span class="post-main">
+    <span class="post-area">CI/CD</span>
+    <span class="post-title">Why “no status” is not a pass: CI and deploys on my own machine</span>
+    <span class="post-sum">My CI runs on a runner on my own machine, and a deploy goes out only for a commit that it verified. The rule that matters most covers the result that is easiest to overlook: no result at all.</span>
+  </span>
+  <span class="post-time">6 min</span>
 </a></li>
 <li class="post-row"><a href="/posts/hidden-coupling-shared-helper/">
-  <span class="post-num">12</span>
+  <span class="post-num">10</span>
   <span class="post-main">
     <span class="post-area">Architecture</span>
     <span class="post-title">How I overcome hidden coupling by fixing the shared helper, not the caller</span>
@@ -159,26 +148,13 @@
   </span>
   <span class="post-time">7 min</span>
 </a></li>
-<li class="post-row"><a href="/posts/stop-buttons-and-background-workers/">
-  <span class="post-num">13</span>
-  <span class="post-main">
-    <span class="post-area">Operations</span>
-    <span class="post-title">Observations of Stop buttons and background workers</span>
-    <span class="post-sum">A Stop button is easy in a demo and difficult in production. These are four lessons from the time when long AI jobs moved into separate worker processes, and a list of what a stopped job can leave behind.</span>
-  </span>
-  <span class="post-time">7 min</span>
-</a></li>
-<li class="post-row"><a href="/posts/tenant-isolation/">
-  <span class="post-num">14</span>
-  <span class="post-main">
-    <span class="post-area">Security</span>
-    <span class="post-title">How to ensure one customer never sees the data of another customer</span>
-    <span class="post-sum">In a multi-tenant system, isolation comes from a set of small rules that every request, query and background job must follow. These are the four ways a boundary fails and the rules that I enforce against them.</span>
-  </span>
-  <span class="post-time">7 min</span>
-</a></li>
+  </ol>
+</section>
+<section class="post-group" aria-labelledby="group-compliance">
+  <div class="group-head"><h3 id="group-compliance">Compliance in regulated software</h3><p>AI marking, tenant isolation, audit trails and erasure, where the rules meet the code.</p></div>
+  <ol class="posts" start="11">
 <li class="post-row"><a href="/posts/marking-ai-text/">
-  <span class="post-num">15</span>
+  <span class="post-num">11</span>
   <span class="post-main">
     <span class="post-area">Compliance</span>
     <span class="post-title">How to mark AI-generated text when the origin is unknown</span>
@@ -186,8 +162,17 @@
   </span>
   <span class="post-time">6 min</span>
 </a></li>
+<li class="post-row"><a href="/posts/tenant-isolation/">
+  <span class="post-num">12</span>
+  <span class="post-main">
+    <span class="post-area">Security</span>
+    <span class="post-title">How to ensure one customer never sees the data of another customer</span>
+    <span class="post-sum">In a multi-tenant system, isolation comes from a set of small rules that every request, query and background job must follow. These are the four ways a boundary fails and the rules that I enforce against them.</span>
+  </span>
+  <span class="post-time">7 min</span>
+</a></li>
 <li class="post-row"><a href="/posts/audit-trail-reads/">
-  <span class="post-num">16</span>
+  <span class="post-num">13</span>
   <span class="post-main">
     <span class="post-area">Compliance</span>
     <span class="post-title">Why reading the audit trail must never write to it</span>
@@ -196,7 +181,7 @@
   <span class="post-time">5 min</span>
 </a></li>
 <li class="post-row"><a href="/posts/erasure-and-audit-trail/">
-  <span class="post-num">17</span>
+  <span class="post-num">14</span>
   <span class="post-main">
     <span class="post-area">Compliance</span>
     <span class="post-title">Observations of the right to erasure and the audit trail</span>
@@ -204,16 +189,49 @@
   </span>
   <span class="post-time">5 min</span>
 </a></li>
-<li class="post-row"><a href="/posts/prompt-following-and-precision/">
-  <span class="post-num">18</span>
+  </ol>
+</section>
+<section class="post-group" aria-labelledby="group-production">
+  <div class="group-head"><h3 id="group-production">Running AI in production</h3><p>Model settings, cost, rate limits and long-running jobs.</p></div>
+  <ol class="posts" start="15">
+<li class="post-row"><a href="/posts/reasoning-effort/">
+  <span class="post-num">15</span>
   <span class="post-main">
     <span class="post-area">Model behaviour</span>
-    <span class="post-title">Why I measure prompt-following and precision separately when I change models</span>
-    <span class="post-sum">When I moved my writer to a newer model, it followed my instructions less literally. It was also right more often. These are two different properties, and a model change can move them in opposite directions.</span>
+    <span class="post-title">Observations of reasoning effort: on short verdicts, more thinking bought no accuracy</span>
+    <span class="post-sum">More reasoning effort is often assumed to give better answers. On short verdicts, my measurement found no gain: every setting was correct, and more effort only made the length of the reply harder to predict.</span>
+  </span>
+  <span class="post-time">5 min</span>
+</a></li>
+<li class="post-row"><a href="/posts/prompt-caching/">
+  <span class="post-num">16</span>
+  <span class="post-main">
+    <span class="post-area">Cost</span>
+    <span class="post-title">Observations of prompt caching in agent loops</span>
+    <span class="post-sum">In an agent loop, each call sends the whole history again, so input tokens decide the bill. A prompt cache can remove most of that cost, but only when the prompt is built for it and the measurement counts it.</span>
+  </span>
+  <span class="post-time">5 min</span>
+</a></li>
+<li class="post-row"><a href="/posts/rate-limits-and-retries/">
+  <span class="post-num">17</span>
+  <span class="post-main">
+    <span class="post-area">Operations</span>
+    <span class="post-title">Why more retries did not fix my rate limits</span>
+    <span class="post-sum">When a model provider answers “too many requests”, the first idea is to retry more. I built a retry layer, measured it, and deleted it. The fix was less load, not more patience.</span>
+  </span>
+  <span class="post-time">5 min</span>
+</a></li>
+<li class="post-row"><a href="/posts/stop-buttons-and-background-workers/">
+  <span class="post-num">18</span>
+  <span class="post-main">
+    <span class="post-area">Operations</span>
+    <span class="post-title">Observations of Stop buttons and background workers</span>
+    <span class="post-sum">A Stop button is easy in a demo and difficult in production. These are four lessons from the time when long AI jobs moved into separate worker processes, and a list of what a stopped job can leave behind.</span>
   </span>
   <span class="post-time">7 min</span>
 </a></li>
-    </ol>
+  </ol>
+</section>
   </div>
 </section>
 

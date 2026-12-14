@@ -1,7 +1,8 @@
 ---
 title: Why "no status" is not a pass: CI and deploys on my own machine
-rank: 7
+rank: 9
 area: delivery
+group: build
 date: 2026-12-14
 summary: My CI runs on a runner on my own machine, and a deploy goes out only for a commit that it verified. The rule that matters most covers the result that is easiest to overlook: no result at all.
 takeaways: A check has four outcomes: success, failure (the change), error (the runner) and no status. No status means "not checked", never "passed". | Merge does not deploy. A deploy goes out only for the exact commit that CI verified. | A deploy is done when the running system reports the new commit with an uptime that climbs, not when the deploy hook answers. | A shared machine needs one lock that every run asks. If the lock cannot be read, the machine counts as busy.
