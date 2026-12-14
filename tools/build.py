@@ -55,10 +55,10 @@ NUMBER_WORDS = {3: 'Three', 4: 'Four', 5: 'Five', 6: 'Six', 7: 'Seven', 8: 'Eigh
 
 # The home page lists the posts in these groups, in this order; ranks run on across the groups.
 GROUPS = {
-    'trust': ('Trustworthy AI output', 'How I make AI checks honest about what they found and what they could not check.'),
-    'build': ('How I build with AI agents', 'The process, guards and tests that keep many AI coding sessions correct and under my control.'),
-    'compliance': ('Compliance in regulated software', 'AI marking, tenant isolation, audit trails and erasure, where the rules meet the code.'),
-    'production': ('Running AI in production', 'Model settings, cost, rate limits and long-running jobs.'),
+    'trust': 'Trustworthy AI output',
+    'build': 'How I build with AI agents',
+    'compliance': 'Compliance in regulated software',
+    'production': 'Running AI in production',
 }
 
 AREA_LABELS = {
@@ -415,10 +415,9 @@ def post_row(p: dict) -> str:
 
 
 def post_group(key: str, posts: list[dict]) -> str:
-    title, line = GROUPS[key]
     rows = '\n'.join(post_row(p) for p in posts)
     return f'''<section class="post-group" aria-labelledby="group-{key}">
-  <div class="group-head"><h3 id="group-{key}">{html.escape(title)}</h3><p>{html.escape(line)}</p></div>
+  <h3 class="group-head" id="group-{key}">{html.escape(GROUPS[key])}</h3>
   <ol class="posts" start="{posts[0]['rank']}">
 {rows}
   </ol>
