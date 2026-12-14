@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Philipp Heider</title>
+<meta name="description" content="Engineering notes on software and AI systems in production.">
+<meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex, noai, noimageai">
+<meta name="googlebot" content="noindex, nofollow, noarchive, nosnippet, noimageindex, noai, noimageai">
+<meta name="bingbot" content="noindex, nofollow, noarchive, nosnippet, noimageindex, noai, noimageai">
+<meta name="tdm-reservation" content="1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/assets/fonts/Inter-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/Inter-Medium.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/site.css?v=932b72fa87">
+<script src="/assets/theme.js?v=f9d8fd24f3"></script>
+<script src="/assets/site.js?v=4a2a8e2cb0" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="header"><div class="wrap header-row">
+  <a class="logo" href="/"><span class="logo-mark" aria-hidden="true">PH</span><span class="logo-word">Philipp Heider</span></a>
+  <nav class="nav" aria-label="Main"><a class="nav-link" href="/#posts" aria-current="page">Posts</a><a class="nav-link" href="/about/">About</a></nav>
+  <button class="theme-btn" type="button" data-theme-toggle aria-label="Use the dark theme"><svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg><svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+</div></header>
+<main id="main">
+<div class="wrap">
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="hero-inner">
+      <p class="eyebrow"><span>Engineering notes</span><span>AI systems in production</span></p>
+      <h1 id="hero-title">Philipp Heider</h1>
+      <p class="hero-lead">I design, build and operate software and AI systems for regulated documents. In this work, each statement must agree with its source, and each check must be honest about what it did not check.</p>
+      <p class="hero-lead">These notes show the engineering decisions behind that work: the problem, the mistake that taught me, and the rule that I use now.</p>
+      <div class="hero-actions">
+        <a class="btn btn--on-deep" href="#posts">Read the posts</a>
+        <a class="btn btn--on-deep btn--ghost" href="/about/">About me</a>
+      </div>
+    </div>
+  </section>
+</div>
+<section class="section" id="posts" aria-labelledby="posts-title">
+  <div class="wrap">
+    <div class="list-head">
+      <h2 id="posts-title">Seven lessons from production</h2>
+      <p>Each post looks at one problem from a different side. The order is by impact: the first post is the lesson that changed my systems most.</p>
+    </div>
+    <ol class="posts">
+<li class="post-row"><a href="/posts/ai-safeguard-fails-loud/">
+  <span class="post-num">01</span>
+  <span class="post-main">
+    <span class="post-area">AI reliability</span>
+    <span class="post-title">How to ensure an AI safeguard fails loud</span>
+    <span class="post-sum">A safeguard that stops work without a signal is worse than no safeguard. This post shows how I make every AI check report the times when it could not do its work.</span>
+  </span>
+  <span class="post-time">5 min</span>
+</a></li>
+<li class="post-row"><a href="/posts/test-ai-judge-on-unseen-data/">
+  <span class="post-num">02</span>
+  <span class="post-main">
+    <span class="post-area">Evaluation</span>
+    <span class="post-title">Why I test an AI judge on data it has never seen</span>
+    <span class="post-sum">When you tune a prompt on a test set, the score on that set is no longer a measurement. This is how I keep the scores of my AI checks honest.</span>
+  </span>
+  <span class="post-time">5 min</span>
+</a></li>
+<li class="post-row"><a href="/posts/unknown-is-not-zero/">
+  <span class="post-num">03</span>
+  <span class="post-main">
+    <span class="post-area">Data honesty</span>
+    <span class="post-title">Why “unknown” is not zero</span>
+    <span class="post-sum">Zero is a measurement. Unknown is the absence of a measurement. When software stores both as 0, people make decisions on numbers that nobody measured.</span>
+  </span>
+  <span class="post-time">4 min</span>
+</a></li>
+<li class="post-row"><a href="/posts/numbers-are-harder-than-words/">
+  <span class="post-num">04</span>
+  <span class="post-main">
+    <span class="post-area">Text processing</span>
+    <span class="post-title">Why numbers are harder than words</span>
+    <span class="post-sum">An AI model can paraphrase a sentence and keep its meaning. A number has no paraphrase. These are my lessons about numbers in real documents, in more than one language.</span>
+  </span>
+  <span class="post-time">4 min</span>
+</a></li>
+<li class="post-row"><a href="/posts/hidden-coupling-shared-helper/">
+  <span class="post-num">05</span>
+  <span class="post-main">
+    <span class="post-area">Architecture</span>
+    <span class="post-title">How I overcome hidden coupling by fixing the shared helper, not the caller</span>
+    <span class="post-sum">When the same assumption lives in many places, a fix in one place makes the system disagree with itself. This is the rule that I use to fix such an assumption one time, in the correct place.</span>
+  </span>
+  <span class="post-time">4 min</span>
+</a></li>
+<li class="post-row"><a href="/posts/stop-buttons-and-background-workers/">
+  <span class="post-num">06</span>
+  <span class="post-main">
+    <span class="post-area">Operations</span>
+    <span class="post-title">Observations of Stop buttons and background workers</span>
+    <span class="post-sum">A Stop button is easy in a demo and difficult in production. These are three lessons from the time when long AI jobs moved into separate worker processes.</span>
+  </span>
+  <span class="post-time">4 min</span>
+</a></li>
+<li class="post-row"><a href="/posts/tenant-isolation/">
+  <span class="post-num">07</span>
+  <span class="post-main">
+    <span class="post-area">Security</span>
+    <span class="post-title">How to ensure one customer never sees the data of another customer</span>
+    <span class="post-sum">In a multi-tenant system, isolation is not one feature. It is a set of small rules that every request, query and background job must follow. These are the rules that I enforce.</span>
+  </span>
+  <span class="post-time">4 min</span>
+</a></li>
+    </ol>
+  </div>
+</section>
+
+</main>
+<footer class="footer"><div class="wrap footer-grid">
+  <div>
+    <p class="footer-name">Philipp Heider</p>
+    <p class="footer-note">Engineering notes on software and AI systems in production.</p>
+  </div>
+  <nav class="footer-links" aria-label="Footer">
+    <a href="/#posts">Posts</a><a href="/about/">About</a>
+    <a href="https://www.linkedin.com/in/philipp-heider/" rel="noopener noreferrer">LinkedIn</a>
+    <a href="/about/#contact" data-mail="philipp-heider|outlook.com">Email</a>
+  </nav>
+  <p class="footer-small">© 2026 Philipp Heider. No cookies, no tracking, no requests to other servers.</p>
+</div></footer>
+</body>
+</html>

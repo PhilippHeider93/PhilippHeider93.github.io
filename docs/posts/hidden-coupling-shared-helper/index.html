@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How I overcome hidden coupling by fixing the shared helper, not the caller · Philipp Heider</title>
+<meta name="description" content="When the same assumption lives in many places, a fix in one place makes the system disagree with itself. This is the rule that I use to fix such an assumption one time, in the correct place.">
+<meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex, noai, noimageai">
+<meta name="googlebot" content="noindex, nofollow, noarchive, nosnippet, noimageindex, noai, noimageai">
+<meta name="bingbot" content="noindex, nofollow, noarchive, nosnippet, noimageindex, noai, noimageai">
+<meta name="tdm-reservation" content="1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/assets/fonts/Inter-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/Inter-Medium.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/site.css?v=932b72fa87">
+<script src="/assets/theme.js?v=f9d8fd24f3"></script>
+<script src="/assets/site.js?v=4a2a8e2cb0" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="header"><div class="wrap header-row">
+  <a class="logo" href="/"><span class="logo-mark" aria-hidden="true">PH</span><span class="logo-word">Philipp Heider</span></a>
+  <nav class="nav" aria-label="Main"><a class="nav-link" href="/#posts">Posts</a><a class="nav-link" href="/about/">About</a></nav>
+  <button class="theme-btn" type="button" data-theme-toggle aria-label="Use the dark theme"><svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg><svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+</div></header>
+<main id="main">
+<article class="post">
+  <header class="post-head"><div class="wrap narrow">
+    <a class="back" href="/#posts">All posts</a>
+    <p class="eyebrow"><span>05 / 07</span><span>Architecture</span></p>
+    <h1>How I overcome hidden coupling by fixing the shared helper, not the caller</h1>
+    <p class="lead">When the same assumption lives in many places, a fix in one place makes the system disagree with itself. This is the rule that I use to fix such an assumption one time, in the correct place.</p>
+    <p class="byline"><strong>Philipp Heider</strong><time datetime="2026-12-14">2026-12-14</time><span>4 min read</span></p>
+    <section class="takeaways" aria-label="Key takeaways"><h2>Key takeaways</h2><ul><li>A copied assumption is a coupling that the code does not show.</li><li>Fix it in the shared primitive, then check every caller again, because someone tuned some callers on the old behaviour.</li><li>If you cannot fix all callers now, record the debt by name. Never leave a silent difference.</li><li>A small test can stop new copies of the rule.</li></ul></section>
+  </div></header>
+  <div class="wrap narrow">
+    <div class="prose">
+<p>Some decisions in a code base live in one shared place. Other decisions exist only as copies. From the outside, the two look the same, until somebody changes one copy.</p>
+<h2 id="what-a-copied-assumption-looks-like">What a copied assumption looks like</h2>
+<p>These are typical examples:</p>
+<ul><li>a token budget for model calls</li><li>the decimal mark that a number reader expects</li><li>a list of abbreviations that do not end a sentence, for example “e.g.” or “Dr.”</li><li>a threshold for “similar enough”</li></ul>
+<p>Each copy starts as a good local decision. A developer needs the value, writes it, and the feature works. Months later, the system has five copies of the same idea. They look independent, but they must agree. That is a coupling, and nothing in the code shows it.</p>
+<h2 id="how-it-breaks">How it breaks</h2>
+<p>A user reports a problem in one feature. A developer finds the cause: the local copy of the assumption is wrong. The developer fixes that copy, and the ticket closes.</p>
+<p>Now the system disagrees with itself. One part splits a sentence after “Dr.”, and another part does not. The first part gives a fact one ID, and the second part gives the same fact a different ID. The next bug appears in a feature that nobody changed.</p>
+<p><strong>The fix was correct, and it made the system worse.</strong> This is the classic trap of a legacy system: you touch one thing, and three other things break.</p>
+<figure class="fig"><div class="fig-frame"><svg viewBox="0 0 720 228" role="img" aria-labelledby="cp-t"><title id="cp-t">Before: three callers keep three different copies of one list. After: the callers share one list and each is checked again.</title><defs><marker id="cp-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 1 9 5 0 9z" class="arrow"/></marker><marker id="cp-aa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 1 9 5 0 9z" class="arrow-accent"/></marker><marker id="cp-as" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 1 9 5 0 9z" class="arrow-signal"/></marker></defs><text x="0" y="14" class="t-small">Before</text><text x="400" y="14" class="t-small">After</text><rect x="0" y="28" width="150" height="52" rx="8" class="box"/><text x="16" y="59" class="t-label">Sentence split</text><line x1="150" y1="54" x2="170" y2="54" class="ln"/><rect x="170" y="34" width="176" height="40" rx="6" class="box-soft"/><text x="184" y="59" class="t-small">e.g. · i.e. · Dr.</text><rect x="400" y="28" width="160" height="52" rx="8" class="box"/><text x="416" y="51" class="t-label">Sentence split</text><text x="416" y="70" class="t-small t-accent">✓ checked again</text><path d="M560 54 L604 94" class="ln-accent" marker-end="url(#cp-aa)"/><rect x="0" y="94" width="150" height="52" rx="8" class="box"/><text x="16" y="125" class="t-label">Fact IDs</text><line x1="150" y1="120" x2="170" y2="120" class="ln"/><rect x="170" y="100" width="176" height="40" rx="6" class="box-soft"/><text x="184" y="125" class="t-small">e.g. · Dr. · Fig.</text><rect x="400" y="94" width="160" height="52" rx="8" class="box"/><text x="416" y="117" class="t-label">Fact IDs</text><text x="416" y="136" class="t-small t-accent">✓ checked again</text><path d="M560 120 L604 106" class="ln-accent" marker-end="url(#cp-aa)"/><rect x="0" y="160" width="150" height="52" rx="8" class="box"/><text x="16" y="191" class="t-label">Number check</text><line x1="150" y1="186" x2="170" y2="186" class="ln"/><rect x="170" y="166" width="176" height="40" rx="6" class="box-soft"/><text x="184" y="191" class="t-small">Dr. · z. B.</text><rect x="400" y="160" width="160" height="52" rx="8" class="box"/><text x="416" y="183" class="t-label">Number check</text><text x="416" y="202" class="t-small t-accent">✓ checked again</text><path d="M560 186 L604 118" class="ln-accent" marker-end="url(#cp-aa)"/><line x1="372" y1="8" x2="372" y2="220" class="rule"/><rect x="608" y="74" width="112" height="72" rx="8" class="box-accent"/><text x="624" y="100" class="t-label">One list</text><text x="624" y="122" class="t-small">shared</text></svg></div><figcaption><b>Figure 1.</b> Before: three callers with three versions of one list. After: one shared list, and each caller checked again against it.</figcaption></figure>
+<h2 id="my-rule-fix-the-primitive-or-name-the-debt">My rule: fix the primitive, or name the debt</h2>
+<p>When I fix an assumption for one caller, I do one of two things:</p>
+<ol><li><strong>Fix the primitive.</strong> Move the assumption into one shared place, make every caller use it, and then check each caller again.</li><li><strong>Record the debt.</strong> If I cannot fix all callers now, I record a named follow-up with the list of callers.</li></ol>
+<p>I never leave a silent difference. The last part of step 1 is the part that people skip. A caller that someone tuned with the old value can become worse with the correct value. For example, somebody chose the threshold of a judge with the old sentence splitter. The new splitter makes some sentences longer, and the old threshold no longer fits. So the threshold needs a new measurement (see <a href="/posts/test-ai-judge-on-unseen-data/">the post about AI judges</a>).</p>
+<p>I call this rule <em>shared-primitive discipline</em>. The cost is real: a fix of one line becomes a fix plus a check of five callers. But you can see that cost, and you pay it one time. You cannot see the cost of a hidden coupling, and you pay it again with each new bug.</p>
+<h2 id="how-to-find-the-copies">How to find the copies</h2>
+<ul><li>Search for the literal value: the number, the list item, the regular expression.</li><li>Search for the concept, not only the value. Two copies can have different values for the same idea.</li><li>Read the tests. A test that pins a value often shows a copy that nobody remembers.</li></ul>
+<h2 id="an-example">An example</h2>
+<p>Before the fix, two modules each keep their own list:</p>
+<figure class="code"><div class="code-head"><span class="code-lang">TypeScript</span><button class="code-copy" type="button" hidden>Copy</button></div><pre><code><span class="t-comment">// sentence-split.ts</span>
+<span class="t-kw">const</span> <span class="t-type">NO_BREAK_AFTER</span> = [<span class="t-string">'e.g.'</span>, <span class="t-string">'i.e.'</span>, <span class="t-string">'Dr.'</span>];
+
+<span class="t-comment">// fact-ids.ts: written later, copied from memory</span>
+<span class="t-kw">const</span> <span class="t-type">ABBREVIATIONS</span> = [<span class="t-string">'e.g.'</span>, <span class="t-string">'Dr.'</span>, <span class="t-string">'Fig.'</span>];</code></pre></figure>
+<p>After the fix, one module owns the list, and both callers import it:</p>
+<figure class="code"><div class="code-head"><span class="code-lang">TypeScript</span><button class="code-copy" type="button" hidden>Copy</button></div><pre><code><span class="t-comment">// text/abbreviations.ts: the only list. Callers import it, never extend it.</span>
+<span class="t-kw">export</span> <span class="t-kw">const</span> <span class="t-type">NO_SENTENCE_END_AFTER</span>: <span class="t-kw">readonly</span> <span class="t-type">string</span>[] = [
+  <span class="t-string">'e.g.'</span>, <span class="t-string">'i.e.'</span>, <span class="t-string">'Dr.'</span>, <span class="t-string">'Fig.'</span>, <span class="t-string">'z. B.'</span>,
+];</code></pre></figure>
+<p>A small test stops new copies:</p>
+<figure class="code"><div class="code-head"><span class="code-lang">TypeScript</span><button class="code-copy" type="button" hidden>Copy</button></div><pre><code><span class="t-fn">it</span>(<span class="t-string">'declares the abbreviation list in one module only'</span>, () =&gt; {
+  <span class="t-kw">const</span> copies = <span class="t-fn">sourceFiles</span>()
+    .<span class="t-fn">filter</span>((file) =&gt; file.path !== <span class="t-string">'text/abbreviations.ts'</span>)
+    .<span class="t-fn">filter</span>((file) =&gt; file.content.<span class="t-fn">includes</span>(<span class="t-string">"'e.g.'"</span>));
+  <span class="t-fn">expect</span>(copies).<span class="t-fn">toEqual</span>([]);
+});</code></pre></figure>
+<p>The test is crude: it only finds copies that look like the original. But it makes the rule visible to the next developer, and that is its main job.</p>
+<h2 id="what-this-means-in-practice">What this means in practice</h2>
+<p>Before you close a bug, ask one more question: “Where else does the code make the same assumption?” If the answer is “nowhere”, you can close the bug. If the answer is “in four other places”, the bug is not one bug. It is a missed shared primitive.</p>
+    </div>
+    <aside class="author">
+      <p><strong>Philipp Heider</strong> designs, builds and operates software and AI systems for regulated documents.
+      <a href="/about/">More about me</a>.</p>
+    </aside>
+    <nav class="read-next" aria-label="Read next"><h2>Read next</h2><ul><li><a href="/posts/test-ai-judge-on-unseen-data/"><span class="rn-meta">02 · Evaluation</span><span class="rn-title">Why I test an AI judge on data it has never seen</span></a></li><li><a href="/posts/numbers-are-harder-than-words/"><span class="rn-meta">04 · Text processing</span><span class="rn-title">Why numbers are harder than words</span></a></li></ul></nav>
+  </div>
+</article>
+</main>
+<footer class="footer"><div class="wrap footer-grid">
+  <div>
+    <p class="footer-name">Philipp Heider</p>
+    <p class="footer-note">Engineering notes on software and AI systems in production.</p>
+  </div>
+  <nav class="footer-links" aria-label="Footer">
+    <a href="/#posts">Posts</a><a href="/about/">About</a>
+    <a href="https://www.linkedin.com/in/philipp-heider/" rel="noopener noreferrer">LinkedIn</a>
+    <a href="/about/#contact" data-mail="philipp-heider|outlook.com">Email</a>
+  </nav>
+  <p class="footer-small">© 2026 Philipp Heider. No cookies, no tracking, no requests to other servers.</p>
+</div></footer>
+</body>
+</html>

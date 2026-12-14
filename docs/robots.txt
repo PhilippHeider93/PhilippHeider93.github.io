@@ -1,0 +1,72 @@
+# This site asks every crawler, search engine and AI system to stay out:
+# no search, no AI input, no AI training. This is a request; nothing on GitHub Pages enforces it.
+
+User-agent: *
+Disallow: /
+Content-Signal: search=no, ai-input=no, ai-train=no
+
+User-agent: GPTBot
+User-agent: ChatGPT-User
+User-agent: ChatGPT Agent
+User-agent: OAI-SearchBot
+User-agent: OAI-AdsBot
+User-agent: Operator
+User-agent: ClaudeBot
+User-agent: Claude-User
+User-agent: Claude-SearchBot
+User-agent: Claude-Web
+User-agent: anthropic-ai
+User-agent: Google-Extended
+User-agent: GoogleOther
+User-agent: GoogleOther-Image
+User-agent: Google-CloudVertexBot
+User-agent: Google-NotebookLM
+User-agent: Gemini-Deep-Research
+User-agent: Applebot-Extended
+User-agent: Amazonbot
+User-agent: meta-externalagent
+User-agent: meta-externalfetcher
+User-agent: FacebookBot
+User-agent: PerplexityBot
+User-agent: Perplexity-User
+User-agent: CCBot
+User-agent: Bytespider
+User-agent: cohere-ai
+User-agent: cohere-training-data-crawler
+User-agent: MistralAI-User
+User-agent: MistralAI-Index
+User-agent: MistralAI-Training
+User-agent: DeepSeekBot
+User-agent: GrokBot
+User-agent: xAI-Grok
+User-agent: DuckAssistBot
+User-agent: Diffbot
+User-agent: YouBot
+User-agent: AI2Bot
+User-agent: Ai2Bot-Dolma
+User-agent: PetalBot
+User-agent: Timpibot
+User-agent: ImagesiftBot
+User-agent: img2dataset
+User-agent: omgili
+User-agent: omgilibot
+User-agent: Webzio-Extended
+User-agent: ICC-Crawler
+User-agent: PanguBot
+User-agent: Kangaroo Bot
+User-agent: TikTokSpider
+User-agent: QwenBot
+User-agent: FirecrawlAgent
+User-agent: Crawl4AI
+User-agent: TavilyBot
+User-agent: ExaBot
+User-agent: Scrapy
+User-agent: Googlebot
+User-agent: Bingbot
+User-agent: Applebot
+User-agent: DuckDuckBot
+User-agent: YandexBot
+User-agent: Baiduspider
+User-agent: Slurp
+User-agent: ia_archiver
+Disallow: /

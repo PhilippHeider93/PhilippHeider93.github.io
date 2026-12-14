@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Why I test an AI judge on data it has never seen · Philipp Heider</title>
+<meta name="description" content="When you tune a prompt on a test set, the score on that set is no longer a measurement. This is how I keep the scores of my AI checks honest.">
+<meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex, noai, noimageai">
+<meta name="googlebot" content="noindex, nofollow, noarchive, nosnippet, noimageindex, noai, noimageai">
+<meta name="bingbot" content="noindex, nofollow, noarchive, nosnippet, noimageindex, noai, noimageai">
+<meta name="tdm-reservation" content="1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/assets/fonts/Inter-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/Inter-Medium.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/site.css?v=932b72fa87">
+<script src="/assets/theme.js?v=f9d8fd24f3"></script>
+<script src="/assets/site.js?v=4a2a8e2cb0" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="header"><div class="wrap header-row">
+  <a class="logo" href="/"><span class="logo-mark" aria-hidden="true">PH</span><span class="logo-word">Philipp Heider</span></a>
+  <nav class="nav" aria-label="Main"><a class="nav-link" href="/#posts">Posts</a><a class="nav-link" href="/about/">About</a></nav>
+  <button class="theme-btn" type="button" data-theme-toggle aria-label="Use the dark theme"><svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg><svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+</div></header>
+<main id="main">
+<article class="post">
+  <header class="post-head"><div class="wrap narrow">
+    <a class="back" href="/#posts">All posts</a>
+    <p class="eyebrow"><span>02 / 07</span><span>Evaluation</span></p>
+    <h1>Why I test an AI judge on data it has never seen</h1>
+    <p class="lead">When you tune a prompt on a test set, the score on that set is no longer a measurement. This is how I keep the scores of my AI checks honest.</p>
+    <p class="byline"><strong>Philipp Heider</strong><time datetime="2026-12-14">2026-12-14</time><span>5 min read</span></p>
+    <section class="takeaways" aria-label="Key takeaways"><h2>Key takeaways</h2><ul><li>A score on the set that you tuned on shows fit, not quality.</li><li>Write the pass criteria before the run, and use each held-out set for one decision only.</li><li>Calibrate on the model that runs in production, and let a different vendor write the expected answers.</li><li>A pure model swap needs a qualification run on a frozen set, not a new calibration.</li></ul></section>
+  </div></header>
+  <div class="wrap narrow">
+    <div class="prose">
+<p>An LLM judge reads a text and gives a verdict. For example: “Does this sentence agree with its source?” In a regulated document, this verdict decides which sentences a person must review.</p>
+<p>So a judge is a measurement instrument. Before I use an instrument, I calibrate it. I must know two numbers: how often the judge misses a real problem, and how often it gives a false alarm.</p>
+<p>Most teams agree with this. The difficulty is not the idea. The difficulty is a procedure that looks correct and is not.</p>
+<h2 id="the-trap-tune-then-report">The trap: tune, then report</h2>
+<p>The usual procedure has five steps:</p>
+<ol><li>Collect examples with known answers.</li><li>Run the judge on the examples.</li><li>Read the errors.</li><li>Change the prompt to fix the errors.</li><li>Run the examples again and report the new score.</li></ol>
+<p>The problem is step 5. After step 4, the prompt contains knowledge about these examples. <strong>The new score shows how well the prompt fits these examples, not how well the judge works on the next document.</strong></p>
+<p>I saw this effect more than one time. In one case, I fitted a threshold on a first set, and it gave good results on that set. On a fresh set, it failed. The fitted value described the first set, not the problem.</p>
+<h2 id="a-held-out-set-is-for-one-decision">A held-out set is for one decision</h2>
+<p>This is the procedure that I use now:</p>
+<ol><li>Write the pass criteria before the run: a minimum recall and a maximum false-alarm rate. Do not change them after you see the results.</li><li>Split the examples into a tuning set and a held-out set. Do not read the held-out set.</li><li>Tune only on the tuning set.</li><li>Run the held-out set one time, and report that score.</li><li>After a change to the prompt or the threshold, use a new held-out set.</li></ol>
+<aside class="callout callout--caution"><p><strong>Caution:</strong> A held-out set is <em>spent</em> when its result causes a change. After that, it is tuning data. A report that uses a spent set measures fit again.</p></aside>
+<figure class="fig"><div class="fig-frame"><svg viewBox="0 0 720 250" role="img" aria-labelledby="ud-t"><title id="ud-t">Many runs on the tuning set. One run on each held-out set. A held-out set that causes a change is spent.</title><defs><marker id="ud-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 1 9 5 0 9z" class="arrow"/></marker><marker id="ud-aa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 1 9 5 0 9z" class="arrow-accent"/></marker><marker id="ud-as" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 1 9 5 0 9z" class="arrow-signal"/></marker></defs><path d="M60 70 C60 22, 150 22, 150 66" class="ln" marker-end="url(#ud-a)"/><text x="105" y="18" class="t-small" text-anchor="middle">many runs</text><rect x="0" y="72" width="200" height="92" rx="8" class="box-soft"/><text x="16" y="98" class="t-label">Tuning set</text><text x="16" y="120">run, read errors,</text><text x="16" y="139">change the prompt</text><path d="M200 118 H256" class="ln" marker-end="url(#ud-a)"/><rect x="260" y="72" width="200" height="92" rx="8" class="box-accent"/><text x="276" y="98" class="t-label">Held-out set A</text><text x="276" y="120">run one time</text><text x="276" y="139" class="t-accent">report this score</text><path d="M460 118 H516" class="ln-dashed" marker-end="url(#ud-a)"/><rect x="520" y="72" width="200" height="92" rx="8" class="box-accent"/><text x="536" y="98" class="t-label">Held-out set B</text><text x="536" y="120">unread until</text><text x="536" y="139">the next change</text><path d="M360 166 C360 226, 100 226, 100 170" class="ln-dashed" marker-end="url(#ud-a)"/><text x="230" y="244" class="t-small" text-anchor="middle">after a change: spent, now tuning data</text></svg></div><figcaption><b>Figure 1.</b> Many runs on the tuning set, one run on each held-out set. When a held-out set causes a change, it is spent and becomes tuning data.</figcaption></figure>
+<p>The cost of this rule is real. Fresh examples with known answers take time to collect. Some ideas fail on the fresh set after a week of work. I accept that cost, because the alternative is a number that I cannot trust.</p>
+<h2 id="abstentions-count-as-misses">Abstentions count as misses</h2>
+<p>A judge can abstain, for example when the model gives no usable answer (see <a href="/posts/ai-safeguard-fails-loud/">the first post</a>). In a recall measurement, I count an abstention on a real problem as a miss.</p>
+<p>An illustrative example shows why. A held-out set has 40 real problems and 160 clean claims. The judge finds 34 problems, abstains on 4 and misses 2. It also gives 6 false alarms on the clean claims.</p>
+<ul><li>Recall with abstentions as misses: 34 / 40 = 0.85.</li><li>Recall without the abstentions: 34 / 36 = 0.94.</li><li>False-alarm rate: 6 / 160 = 0.0375.</li></ul>
+<p>The second recall looks better, but it hides 4 problems that nobody checked. A judge must not get a better score because it abstains often.</p>
+<figure class="code"><div class="code-head"><span class="code-lang">TypeScript</span><button class="code-copy" type="button" hidden>Copy</button></div><pre><code><span class="t-kw">interface</span> <span class="t-type">Case</span> {
+  expected: <span class="t-string">'problem'</span> | <span class="t-string">'clean'</span>;
+  verdict: <span class="t-string">'problem'</span> | <span class="t-string">'clean'</span> | <span class="t-string">'abstained'</span>;
+}
+
+<span class="t-kw">function</span> <span class="t-fn">score</span>(cases: <span class="t-type">Case</span>[]) {
+  <span class="t-kw">const</span> problems = cases.<span class="t-fn">filter</span>((c) =&gt; c.expected === <span class="t-string">'problem'</span>);
+  <span class="t-kw">const</span> clean = cases.<span class="t-fn">filter</span>((c) =&gt; c.expected === <span class="t-string">'clean'</span>);
+
+  <span class="t-comment">// An abstention on a real problem is a miss, never a hit.</span>
+  <span class="t-kw">const</span> found = problems.<span class="t-fn">filter</span>((c) =&gt; c.verdict === <span class="t-string">'problem'</span>).length;
+  <span class="t-kw">const</span> falseAlarms = clean.<span class="t-fn">filter</span>((c) =&gt; c.verdict === <span class="t-string">'problem'</span>).length;
+
+  <span class="t-kw">return</span> {
+    recall: problems.length &gt; <span class="t-number">0</span> ? found / problems.length : <span class="t-kw">null</span>,
+    falseAlarmRate: clean.length &gt; <span class="t-number">0</span> ? falseAlarms / clean.length : <span class="t-kw">null</span>,
+    <span class="t-comment">// Reported on its own, never hidden inside another number.</span>
+    abstained: cases.<span class="t-fn">filter</span>((c) =&gt; c.verdict === <span class="t-string">'abstained'</span>).length,
+  };
+}</code></pre></figure>
+<p>The function returns <code>null</code> when a set has no cases of one kind. An empty set has no recall, and 0 would be a false statement (see <a href="/posts/unknown-is-not-zero/">why “unknown” is not zero</a>).</p>
+<h2 id="three-details-that-change-the-result">Three details that change the result</h2>
+<h3 id="calibrate-on-the-model-that-runs-in-production">Calibrate on the model that runs in production</h3>
+<p>A prompt that works well on one model can fail on another model. So the rule is: calibrate with the model that will run the judge for the customer. Then confirm the result on models from at least two vendors. I do not always meet the second part yet. When I do not, I record the gap, and the result names the models that it covers.</p>
+<h3 id="let-a-different-model-write-the-expected-answers">Let a different model write the expected answers</h3>
+<p>When the same model writes the expected answers and also acts as the judge, the two share blind spots. Errors that both make look like agreement. So the expected answers come from a model of a different vendor than the judge.</p>
+<h3 id="measure-only-the-component-that-you-test">Measure only the component that you test</h3>
+<p>A pipeline has many parts. For example, a retriever finds a source passage, and then the judge compares the claim with that passage. When the retriever finds no passage, the judge cannot be correct. If I count these cases as errors of the judge, the judge looks worse than it is. If I remove them without a note, the pipeline looks better than it is. So I report each component with its own metric.</p>
+<h2 id="a-new-model-needs-a-qualification-not-a-new-calibration">A new model needs a qualification, not a new calibration</h2>
+<p>Model vendors release new versions often. A pure model swap does not change the prompt or the threshold, so it tunes nothing. It does not need a fresh set. It needs a <em>qualification run</em>:</p>
+<ol><li>Send one request to check that the model accepts the request format.</li><li>Run the frozen held-out set on the new model, with the same pass criteria.</li><li>If the model passes, let it replace the old model. If it fails, keep the old model.</li></ol>
+<p>Step 1 looks trivial, but it is not. New models reject parameters that older models accepted, for example a temperature value or a setting for the thinking budget. Errors of this type reach production easily, because every test with a mock model passes.</p>
+<h2 id="what-this-means-in-practice">What this means in practice</h2>
+<p>A calibration is a promise about the future: “On the next document, this judge will miss about this many problems.” Only data that the judge never saw can support that promise. Keep the pass criteria fixed, keep the held-out set unread, and use it for one decision.</p>
+    </div>
+    <aside class="author">
+      <p><strong>Philipp Heider</strong> designs, builds and operates software and AI systems for regulated documents.
+      <a href="/about/">More about me</a>.</p>
+    </aside>
+    <nav class="read-next" aria-label="Read next"><h2>Read next</h2><ul><li><a href="/posts/ai-safeguard-fails-loud/"><span class="rn-meta">01 · AI reliability</span><span class="rn-title">How to ensure an AI safeguard fails loud</span></a></li><li><a href="/posts/hidden-coupling-shared-helper/"><span class="rn-meta">05 · Architecture</span><span class="rn-title">How I overcome hidden coupling by fixing the shared helper, not the caller</span></a></li></ul></nav>
+  </div>
+</article>
+</main>
+<footer class="footer"><div class="wrap footer-grid">
+  <div>
+    <p class="footer-name">Philipp Heider</p>
+    <p class="footer-note">Engineering notes on software and AI systems in production.</p>
+  </div>
+  <nav class="footer-links" aria-label="Footer">
+    <a href="/#posts">Posts</a><a href="/about/">About</a>
+    <a href="https://www.linkedin.com/in/philipp-heider/" rel="noopener noreferrer">LinkedIn</a>
+    <a href="/about/#contact" data-mail="philipp-heider|outlook.com">Email</a>
+  </nav>
+  <p class="footer-small">© 2026 Philipp Heider. No cookies, no tracking, no requests to other servers.</p>
+</div></footer>
+</body>
+</html>

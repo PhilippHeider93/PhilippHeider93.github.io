@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Observations of Stop buttons and background workers · Philipp Heider</title>
+<meta name="description" content="A Stop button is easy in a demo and difficult in production. These are three lessons from the time when long AI jobs moved into separate worker processes.">
+<meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex, noai, noimageai">
+<meta name="googlebot" content="noindex, nofollow, noarchive, nosnippet, noimageindex, noai, noimageai">
+<meta name="bingbot" content="noindex, nofollow, noarchive, nosnippet, noimageindex, noai, noimageai">
+<meta name="tdm-reservation" content="1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/assets/fonts/Inter-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/Inter-Medium.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/site.css?v=932b72fa87">
+<script src="/assets/theme.js?v=f9d8fd24f3"></script>
+<script src="/assets/site.js?v=4a2a8e2cb0" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="header"><div class="wrap header-row">
+  <a class="logo" href="/"><span class="logo-mark" aria-hidden="true">PH</span><span class="logo-word">Philipp Heider</span></a>
+  <nav class="nav" aria-label="Main"><a class="nav-link" href="/#posts">Posts</a><a class="nav-link" href="/about/">About</a></nav>
+  <button class="theme-btn" type="button" data-theme-toggle aria-label="Use the dark theme"><svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg><svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+</div></header>
+<main id="main">
+<article class="post">
+  <header class="post-head"><div class="wrap narrow">
+    <a class="back" href="/#posts">All posts</a>
+    <p class="eyebrow"><span>06 / 07</span><span>Operations</span></p>
+    <h1>Observations of Stop buttons and background workers</h1>
+    <p class="lead">A Stop button is easy in a demo and difficult in production. These are three lessons from the time when long AI jobs moved into separate worker processes.</p>
+    <p class="byline"><strong>Philipp Heider</strong><time datetime="2026-12-14">2026-12-14</time><span>4 min read</span></p>
+    <section class="takeaways" aria-label="Key takeaways"><h2>Key takeaways</h2><ul><li>An in-memory list of jobs only stops jobs in the same process. Send the stop signal through shared state.</li><li>The answer to Stop is “stop requested”. Only the process that runs the job knows when it stopped.</li><li>Reset only work whose owner is gone. Use a lease with a heartbeat, not a sweep at startup.</li><li>Commit AI output as one unit. A stopped job must leave the document as it was.</li></ul></section>
+  </div></header>
+  <div class="wrap narrow">
+    <div class="prose">
+<p>A long AI task can run for minutes, for example the draft of a document section. The user must be able to stop it. In a demo, this is easy: the task and the button live in the same process.</p>
+<p>In production, the task runs in a worker process that takes jobs from a queue. The web request that started the task is gone. The Stop button sends a new request, and that request can arrive at a different process.</p>
+<p>This post describes three things that I learned when long jobs moved out of the web process. Each lesson came from a real error.</p>
+<h2 id="lesson-1-a-stop-that-only-the-web-process-knows-stops-nothing">Lesson 1: a stop that only the web process knows stops nothing</h2>
+<p>The first version of Stop closed the connection to the browser and marked the section as stopped. But the model call ran in a worker process, and nothing told that process. The section continued to generate until the end, and the cost continued to grow.</p>
+<p>The obvious repair does not work either. A map of abort controllers in memory lives in one process. The web process receives the Stop request, finds nothing in its map, and the job continues in the worker.</p>
+<p><strong>The screen said “stopped”, and nothing stopped.</strong> This is the silent no-op from <a href="/posts/ai-safeguard-fails-loud/">the first post</a> again, in a different place.</p>
+<p>The fix has two parts:</p>
+<ul><li>The web process writes the stop request to a shared store that every process can read.</li><li>The worker reads that store between the steps of the job, and stops at the next safe point.</li></ul>
+<figure class="code"><div class="code-head"><span class="code-lang">TypeScript</span><button class="code-copy" type="button" hidden>Copy</button></div><pre><code><span class="t-kw">interface</span> <span class="t-type">SharedStore</span> {
+  <span class="t-fn">set</span>(key: <span class="t-type">string</span>, value: <span class="t-type">string</span>, ttlSeconds: <span class="t-type">number</span>): <span class="t-type">Promise</span>&lt;<span class="t-kw">void</span>&gt;;
+  <span class="t-fn">get</span>(key: <span class="t-type">string</span>): <span class="t-type">Promise</span>&lt;<span class="t-type">string</span> | <span class="t-kw">null</span>&gt;;
+}
+
+<span class="t-comment">// Web process: record the request. The answer is "stop requested", not "stopped".</span>
+<span class="t-kw">async</span> <span class="t-kw">function</span> <span class="t-fn">requestStop</span>(store: <span class="t-type">SharedStore</span>, jobId: <span class="t-type">string</span>) {
+  <span class="t-kw">await</span> store.<span class="t-fn">set</span>(<span class="t-string">`stop:${jobId}`</span>, <span class="t-string">'1'</span>, <span class="t-number">3600</span>);
+  <span class="t-kw">return</span> <span class="t-string">'stop_requested'</span> <span class="t-kw">as</span> <span class="t-kw">const</span>;
+}
+
+<span class="t-comment">// Worker process: look for a stop request between the steps.</span>
+<span class="t-kw">type</span> <span class="t-type">Step</span> = () =&gt; <span class="t-type">Promise</span>&lt;<span class="t-kw">void</span>&gt;;
+
+<span class="t-kw">async</span> <span class="t-kw">function</span> <span class="t-fn">runJob</span>(store: <span class="t-type">SharedStore</span>, jobId: <span class="t-type">string</span>, steps: <span class="t-type">Step</span>[]) {
+  <span class="t-kw">for</span> (<span class="t-kw">const</span> step <span class="t-kw">of</span> steps) {
+    <span class="t-kw">if</span> ((<span class="t-kw">await</span> store.<span class="t-fn">get</span>(<span class="t-string">`stop:${jobId}`</span>)) !== <span class="t-kw">null</span>) <span class="t-kw">return</span> <span class="t-string">'stopped'</span>;
+    <span class="t-kw">await</span> <span class="t-fn">step</span>();
+  }
+  <span class="t-kw">return</span> <span class="t-string">'completed'</span>;
+}</code></pre></figure>
+<p>Two details are important. First, the web process must answer “stop requested”, not “stopped”. Only the worker knows when the job ended, and it reports that through the job status. Second, the worker can still use a local abort controller for the model call that runs at that moment. In the worker, a local controller is correct, because the worker owns the call.</p>
+<figure class="fig"><div class="fig-frame"><svg viewBox="0 0 720 262" role="img" aria-labelledby="sf-t"><title id="sf-t">Before: the stop request reaches a web process that does not run the job. After: it goes through a shared store, and the worker that owns the job reads it.</title><defs><marker id="sf-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 1 9 5 0 9z" class="arrow"/></marker><marker id="sf-aa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 1 9 5 0 9z" class="arrow-accent"/></marker><marker id="sf-as" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 1 9 5 0 9z" class="arrow-signal"/></marker></defs><text x="0" y="16" class="t-small">Before</text><rect x="0" y="24" width="124" height="68" rx="8" class="box-soft"/><text x="16" y="50" class="t-label">Browser</text><text x="16" y="72" class="t-small">clicks Stop</text><path d="M124 58 H160" class="ln" marker-end="url(#sf-a)"/><text x="0" y="144" class="t-small">After</text><rect x="0" y="152" width="124" height="68" rx="8" class="box-soft"/><text x="16" y="178" class="t-label">Browser</text><text x="16" y="200" class="t-small">clicks Stop</text><path d="M124 186 H160" class="ln" marker-end="url(#sf-a)"/><rect x="164" y="24" width="180" height="68" rx="8" class="box"/><text x="180" y="50" class="t-label">Web process</text><text x="180" y="72" class="t-small">map of jobs: empty</text><text x="164" y="112" class="t-signal">answers: stopped</text><line x1="344" y1="58" x2="546" y2="58" class="ln-dashed"/><text x="445" y="63" class="t-label t-signal" text-anchor="middle">×</text><rect x="546" y="24" width="174" height="68" rx="8" class="box-signal"/><text x="562" y="50" class="t-label">Worker process</text><text x="562" y="72" class="t-signal">job continues</text><rect x="164" y="152" width="180" height="68" rx="8" class="box"/><text x="180" y="178" class="t-label">Web process</text><text x="180" y="200" class="t-small">writes stop:job-42</text><path d="M344 186 H376" class="ln" marker-end="url(#sf-a)"/><rect x="380" y="152" width="130" height="68" rx="8" class="box-soft"/><text x="396" y="178" class="t-label">Shared store</text><text x="396" y="200" class="t-small">stop:job-42</text><path d="M510 186 H542" class="ln-accent" marker-end="url(#sf-aa)"/><rect x="546" y="152" width="174" height="68" rx="8" class="box-accent"/><text x="562" y="178" class="t-label">Worker process</text><text x="562" y="200" class="t-accent">reads it, stops</text><text x="164" y="242" class="t-accent">answers: stop requested</text></svg></div><figcaption><b>Figure 1.</b> Before: the stop request reaches a process that does not run the job. After: the request goes through shared state, and the worker that owns the job reads it.</figcaption></figure>
+<h2 id="lesson-2-a-restart-must-not-reset-work-that-another-process-owns">Lesson 2: a restart must not reset work that another process owns</h2>
+<p>At startup, the web process looked for sections with the status “generating” and set them back to “pending”. For a system with one process, this rule was correct: after a crash, a job in that process is a dead job.</p>
+<p>With separate processes, the rule was wrong. The worker saw the changed status, read it as a Stop, and ended a job that ran without a problem. On my development system, one series of restarts stopped 14 of 67 jobs that ran in other processes. In production, a deploy that restarts the web process first does the same to every job in the workers.</p>
+<p>The fix is ownership with a <em>lease</em>:</p>
+<ul><li>Each job that runs records the process that owns it, and the time of the last heartbeat.</li><li>The owner renews the heartbeat at a regular interval, for example every 10 seconds.</li><li>Another process can reset the job only after the lease expires, for example after 60 seconds without a heartbeat.</li></ul>
+<p>The numbers in this example are illustrative, but the rule is not: reset only work whose owner is gone. The cost of a lease is a short delay after a real crash, because a dead job waits until its lease expires. I accept that delay, because a false failure is worse.</p>
+<h2 id="lesson-3-partial-text-must-never-land">Lesson 3: partial text must never land</h2>
+<p>When a job stops in the middle, it has partial output. In a document editor, it looks like a good idea to save that text. The user sees what the model wrote before the stop. My first version did exactly that, and later I reversed it.</p>
+<p>In a regulated document, partial text is dangerous. A paragraph can end before the important qualification. For example, the text says “the effect was significant” and stops before “in one subgroup only”. A reader cannot see that the paragraph is incomplete.</p>
+<p>So my rule is: AI output lands as one unit, after it is complete. A stopped or failed job leaves the section exactly as it was before. The user sees why the job ended and can start it again.</p>
+<h2 id="what-this-means-in-practice">What this means in practice</h2>
+<p>A Stop button makes a promise to the user and to the budget. In a system with more than one process, keep that promise with shared state, honest status words and clear ownership. Then the button does what it says, also on the day when the processes run on different machines.</p>
+    </div>
+    <aside class="author">
+      <p><strong>Philipp Heider</strong> designs, builds and operates software and AI systems for regulated documents.
+      <a href="/about/">More about me</a>.</p>
+    </aside>
+    <nav class="read-next" aria-label="Read next"><h2>Read next</h2><ul><li><a href="/posts/ai-safeguard-fails-loud/"><span class="rn-meta">01 · AI reliability</span><span class="rn-title">How to ensure an AI safeguard fails loud</span></a></li><li><a href="/posts/tenant-isolation/"><span class="rn-meta">07 · Security</span><span class="rn-title">How to ensure one customer never sees the data of another customer</span></a></li></ul></nav>
+  </div>
+</article>
+</main>
+<footer class="footer"><div class="wrap footer-grid">
+  <div>
+    <p class="footer-name">Philipp Heider</p>
+    <p class="footer-note">Engineering notes on software and AI systems in production.</p>
+  </div>
+  <nav class="footer-links" aria-label="Footer">
+    <a href="/#posts">Posts</a><a href="/about/">About</a>
+    <a href="https://www.linkedin.com/in/philipp-heider/" rel="noopener noreferrer">LinkedIn</a>
+    <a href="/about/#contact" data-mail="philipp-heider|outlook.com">Email</a>
+  </nav>
+  <p class="footer-small">© 2026 Philipp Heider. No cookies, no tracking, no requests to other servers.</p>
+</div></footer>
+</body>
+</html>

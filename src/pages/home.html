@@ -1,0 +1,25 @@
+<div class="wrap">
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="hero-inner">
+      <p class="eyebrow"><span>Engineering notes</span><span>AI systems in production</span></p>
+      <h1 id="hero-title">Philipp Heider</h1>
+      <p class="hero-lead">I design, build and operate software and AI systems for regulated documents. In this work, each statement must agree with its source, and each check must be honest about what it did not check.</p>
+      <p class="hero-lead">These notes show the engineering decisions behind that work: the problem, the mistake that taught me, and the rule that I use now.</p>
+      <div class="hero-actions">
+        <a class="btn btn--on-deep" href="#posts">Read the posts</a>
+        <a class="btn btn--on-deep btn--ghost" href="/about/">About me</a>
+      </div>
+    </div>
+  </section>
+</div>
+<section class="section" id="posts" aria-labelledby="posts-title">
+  <div class="wrap">
+    <div class="list-head">
+      <h2 id="posts-title">{{COUNT_WORD}} lessons from production</h2>
+      <p>Each post looks at one problem from a different side. The order is by impact: the first post is the lesson that changed my systems most.</p>
+    </div>
+    <ol class="posts">
+{{POSTS}}
+    </ol>
+  </div>
+</section>

@@ -1,0 +1,490 @@
+#!/usr/bin/env python3
+"""Build the website from src/ into docs/ (GitHub Pages serves main /docs).
+
+Standard library only. Run from anywhere:  python3 tools/build.py
+
+- src/posts/*.md      one file per post: a front-matter block, then Markdown (the subset below)
+- src/pages/*.html    page bodies (home intro, about); the build adds the frame
+- src/assets/         fonts, certificates, CSS and JS; copied as they are
+- docs/               the finished site. The build deletes and rewrites it each time: never edit it by hand.
+
+Markdown subset: ## / ### headings, paragraphs, - lists, 1. lists, ``` code fences (ts is highlighted),
+> **Note:** / > **Caution:** callouts, | tables |, `code`, **bold**, *italic*, [links](url).
+"""
+from __future__ import annotations
+
+import hashlib
+import html
+import json
+import math
+import pathlib
+import re
+import shutil
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+SRC = ROOT / 'src'
+OUT = ROOT / 'docs'
+
+SITE_NAME = 'Philipp Heider'
+SITE_TAGLINE = 'Engineering notes on software and AI systems in production'
+# Every page asks search engines and AI systems to stay away. Honest crawlers follow it; nothing enforces it
+# on GitHub Pages (README, «Crawlers»).
+ROBOTS_META = 'noindex, nofollow, noarchive, nosnippet, noimageindex, noai, noimageai'
+CSP = ("default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; "
+       "connect-src 'none'; base-uri 'none'; form-action 'none'")
+
+# Crawlers named one by one in robots.txt. `User-agent: *` already says no to every crawler; a named group
+# repeats it for crawlers that only read their own group. List: the ai-robots-txt project (checked 2026-12-14)
+# plus the search engines this site also refuses.
+NAMED_CRAWLERS = [
+    'GPTBot', 'ChatGPT-User', 'ChatGPT Agent', 'OAI-SearchBot', 'OAI-AdsBot', 'Operator',
+    'ClaudeBot', 'Claude-User', 'Claude-SearchBot', 'Claude-Web', 'anthropic-ai',
+    'Google-Extended', 'GoogleOther', 'GoogleOther-Image', 'Google-CloudVertexBot', 'Google-NotebookLM', 'Gemini-Deep-Research',
+    'Applebot-Extended', 'Amazonbot', 'meta-externalagent', 'meta-externalfetcher', 'FacebookBot',
+    'PerplexityBot', 'Perplexity-User', 'CCBot', 'Bytespider', 'cohere-ai', 'cohere-training-data-crawler',
+    'MistralAI-User', 'MistralAI-Index', 'MistralAI-Training', 'DeepSeekBot', 'GrokBot', 'xAI-Grok',
+    'DuckAssistBot', 'Diffbot', 'YouBot', 'AI2Bot', 'Ai2Bot-Dolma', 'PetalBot', 'Timpibot', 'ImagesiftBot',
+    'img2dataset', 'omgili', 'omgilibot', 'Webzio-Extended', 'ICC-Crawler', 'PanguBot', 'Kangaroo Bot',
+    'TikTokSpider', 'QwenBot', 'FirecrawlAgent', 'Crawl4AI', 'TavilyBot', 'ExaBot', 'Scrapy',
+    'Googlebot', 'Bingbot', 'Applebot', 'DuckDuckBot', 'YandexBot', 'Baiduspider', 'Slurp', 'ia_archiver',
+]
+
+NUMBER_WORDS = {3: 'Three', 4: 'Four', 5: 'Five', 6: 'Six', 7: 'Seven', 8: 'Eight', 9: 'Nine', 10: 'Ten'}
+
+AREA_LABELS = {
+    'ai': 'AI reliability', 'evals': 'Evaluation', 'honesty': 'Data honesty', 'numbers': 'Text processing',
+    'architecture': 'Architecture', 'operations': 'Operations', 'security': 'Security',
+}
+
+
+# ── Markdown subset ──────────────────────────────────────────────────────────
+
+def slugify(text: str) -> str:
+    text = re.sub(r'<[^>]+>|[`*]', '', text).lower()
+    return re.sub(r'[^a-z0-9]+', '-', text).strip('-')
+
+
+def typographic(text: str) -> str:
+    """Curly quotes and apostrophes in prose (never in code: callers pass prose only)."""
+    text = re.sub(r'"([^"]+)"', '“\\1”', text)
+    return text.replace("'", '’')
+
+
+def inline(text: str) -> str:
+    """Inline Markdown to HTML. Code spans are cut out first, so nothing inside them is touched."""
+    parts = re.split(r'(`[^`]+`)', text)
+    out = []
+    for part in parts:
+        if part.startswith('`') and part.endswith('`') and len(part) > 1:
+            out.append(f'<code>{html.escape(part[1:-1], quote=False)}</code>')
+            continue
+        s = typographic(html.escape(part, quote=False))
+        s = re.sub(r'\[([^\]]+)\]\(([^)\s]+)\)', lambda m: link(m.group(1), m.group(2)), s)
+        s = re.sub(r'\*\*(.+?)\*\*', r'<strong>\1</strong>', s)
+        s = re.sub(r'(?<![\w*])\*(?!\s)(.+?)(?<!\s)\*(?![\w*])', r'<em>\1</em>', s)
+        out.append(s)
+    return ''.join(out)
+
+
+def link(label: str, href: str) -> str:
+    href = href.replace('’', "'")
+    external = href.startswith('http')
+    attrs = ' rel="noopener noreferrer"' if external else ''
+    return f'<a href="{html.escape(href)}"{attrs}>{label}</a>'
+
+
+TS_KEYWORDS = set('''as async await break case catch class const continue default delete do else enum export extends
+false finally for from function if implements import in instanceof interface let new null of private protected public
+readonly return static super switch this throw true try type typeof undefined var void while yield'''.split())
+TS_TYPES = set('string number boolean bigint unknown never any Promise Array Record Readonly Error'.split())
+TS_TOKEN = re.compile(r'''
+    (?P<comment>//[^\n]*|/\*.*?\*/)
+  | (?P<string>'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"|`(?:\\.|[^`\\])*`)
+  | (?P<number>\b\d[\d_]*(?:\.\d+)?n?\b)
+  | (?P<word>[A-Za-z_$][\w$]*)
+''', re.S | re.X)
+
+
+def highlight_ts(code: str) -> str:
+    out, pos = [], 0
+    for m in TS_TOKEN.finditer(code):
+        out.append(html.escape(code[pos:m.start()], quote=False))
+        tok = html.escape(m.group(0), quote=False)
+        kind = m.lastgroup
+        if kind == 'word':
+            word = m.group(0)
+            after = code[m.end():m.end() + 1]
+            if word in TS_KEYWORDS:
+                kind = 'kw'
+            elif word in TS_TYPES or word[:1].isupper():
+                kind = 'type'
+            elif after == '(':
+                kind = 'fn'
+            else:
+                kind = None
+        out.append(f'<span class="t-{kind}">{tok}</span>' if kind else tok)
+        pos = m.end()
+    out.append(html.escape(code[pos:], quote=False))
+    return ''.join(out)
+
+
+def code_block(code: str, lang: str) -> str:
+    body = highlight_ts(code) if lang in ('ts', 'typescript') else html.escape(code, quote=False)
+    label = {'ts': 'TypeScript', 'typescript': 'TypeScript'}.get(lang, lang)
+    head = f'<span class="code-lang">{html.escape(label)}</span>' if label else '<span></span>'
+    return (f'<figure class="code"><div class="code-head">{head}'
+            f'<button class="code-copy" type="button" hidden>Copy</button></div>'
+            f'<pre><code>{body}</code></pre></figure>')
+
+
+def table(rows: list[str]) -> str:
+    cells = [[c.strip() for c in r.strip().strip('|').split('|')] for r in rows]
+    if len(cells) >= 2 and all(re.fullmatch(r':?-{3,}:?', c) for c in cells[1]):
+        head, body = cells[0], cells[2:]
+    else:
+        head, body = None, cells
+    out = ['<div class="table-wrap"><table>']
+    if head:
+        out.append('<thead><tr>' + ''.join(f'<th scope="col">{inline(c)}</th>' for c in head) + '</tr></thead>')
+    out.append('<tbody>' + ''.join('<tr>' + ''.join(f'<td>{inline(c)}</td>' for c in r) + '</tr>' for r in body) + '</tbody>')
+    out.append('</table></div>')
+    return ''.join(out)
+
+
+BLOCK_START = re.compile(r'^(```|#{2,4} |> |\||- |\d+\. |!figure\[)')
+
+
+def figure(fig_id: str, caption: str, number: int) -> str:
+    path = SRC / 'figures' / f'{fig_id}.svg'
+    if not path.exists():
+        raise SystemExit(f'figure {fig_id}: no file src/figures/{fig_id}.svg')
+    svg = path.read_text(encoding='utf-8').strip()
+    return (f'<figure class="fig"><div class="fig-frame">{svg}</div>'
+            f'<figcaption><b>Figure {number}.</b> {inline(caption)}</figcaption></figure>')
+
+
+def markdown(md: str) -> tuple[str, list[tuple[str, str]]]:
+    """Markdown subset → (HTML, [(id, heading text) of each ## heading])."""
+    lines = md.strip('\n').split('\n')
+    out: list[str] = []
+    toc: list[tuple[str, str]] = []
+    figures = 0
+    i = 0
+    while i < len(lines):
+        line = lines[i]
+        if not line.strip():
+            i += 1
+            continue
+        fm = re.match(r'^!figure\[([a-z0-9-]+)\]\s+(.+)$', line)
+        if fm:
+            figures += 1
+            out.append(figure(fm.group(1), fm.group(2), figures))
+            i += 1
+            continue
+        if line.startswith('```'):
+            lang = line[3:].strip()
+            buf = []
+            i += 1
+            while i < len(lines) and not lines[i].startswith('```'):
+                buf.append(lines[i])
+                i += 1
+            i += 1
+            out.append(code_block('\n'.join(buf), lang))
+            continue
+        m = re.match(r'^(#{2,4}) (.+)$', line)
+        if m:
+            level, text = len(m.group(1)), m.group(2).strip()
+            hid = slugify(text)
+            if level == 2:
+                toc.append((hid, text))
+            out.append(f'<h{level} id="{hid}">{inline(text)}</h{level}>')
+            i += 1
+            continue
+        if line.startswith('> '):
+            buf = []
+            while i < len(lines) and lines[i].startswith('>'):
+                buf.append(lines[i][1:].strip())
+                i += 1
+            text = ' '.join(buf)
+            cm = re.match(r'^\*\*(Note|Caution):\*\*\s*(.*)$', text)
+            kind, label = ('note', 'Note') if not cm else (cm.group(1).lower(), cm.group(1))
+            text = cm.group(2) if cm else text
+            out.append(f'<aside class="callout callout--{kind}"><p><strong>{label}:</strong> {inline(text)}</p></aside>')
+            continue
+        if line.startswith('|'):
+            rows = []
+            while i < len(lines) and lines[i].startswith('|'):
+                rows.append(lines[i])
+                i += 1
+            out.append(table(rows))
+            continue
+        lm = re.match(r'^(- |\d+\. )', line)
+        if lm:
+            ordered = lm.group(1) != '- '
+            items = []
+            while i < len(lines) and re.match(r'^(- |\d+\. )', lines[i]) and (lines[i][0].isdigit() == ordered):
+                item = re.sub(r'^(- |\d+\. )', '', lines[i])
+                i += 1
+                while i < len(lines) and lines[i].startswith('   ') and lines[i].strip():
+                    item += ' ' + lines[i].strip()
+                    i += 1
+                items.append(item)
+            tag = 'ol' if ordered else 'ul'
+            out.append(f'<{tag}>' + ''.join(f'<li>{inline(t)}</li>' for t in items) + f'</{tag}>')
+            continue
+        buf = []
+        while i < len(lines) and lines[i].strip() and not BLOCK_START.match(lines[i]):
+            buf.append(lines[i].strip())
+            i += 1
+        out.append(f'<p>{inline(" ".join(buf))}</p>')
+    return '\n'.join(out), toc
+
+
+def prose_words(md: str) -> int:
+    """Words a reader reads: code fences and table rows excluded."""
+    text = re.sub(r'```.*?```', ' ', md, flags=re.S)
+    text = '\n'.join(l for l in text.split('\n') if not l.startswith('|'))
+    return len(re.findall(r"[A-Za-z0-9][\w'’.-]*", text))
+
+
+# ── posts ────────────────────────────────────────────────────────────────────
+
+def read_post(path: pathlib.Path) -> dict:
+    raw = path.read_text(encoding='utf-8')
+    m = re.match(r'^---\n(.*?)\n---\n(.*)$', raw, re.S)
+    if not m:
+        raise SystemExit(f'{path.name}: no front matter')
+    meta = {}
+    for line in m.group(1).split('\n'):
+        key, _, value = line.partition(':')
+        meta[key.strip()] = value.strip()
+    for key in ('title', 'rank', 'area', 'summary', 'date'):
+        if not meta.get(key):
+            raise SystemExit(f'{path.name}: front matter needs {key}')
+    if meta['area'] not in AREA_LABELS:
+        raise SystemExit(f'{path.name}: unknown area {meta["area"]}')
+    body_html, toc = markdown(m.group(2))
+    takeaways = [t.strip() for t in meta.get('takeaways', '').split(' | ') if t.strip()]
+    if not 3 <= len(takeaways) <= 4:
+        raise SystemExit(f'{path.name}: needs 3 or 4 takeaways, got {len(takeaways)}')
+    return {
+        **meta,
+        'takeaways': takeaways,
+        'related': [r.strip() for r in meta.get('related', '').split(',') if r.strip()],
+        'rank': int(meta['rank']),
+        'slug': path.stem.split('-', 1)[1] if re.match(r'^\d+-', path.stem) else path.stem,
+        'html': body_html,
+        'toc': toc,
+        'minutes': max(1, math.ceil(prose_words(m.group(2)) / 200)),
+    }
+
+
+# ── frame ────────────────────────────────────────────────────────────────────
+
+def asset_version(name: str) -> str:
+    return hashlib.sha256((SRC / 'assets' / name).read_bytes()).hexdigest()[:10]
+
+
+ICON_MOON = '<svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg>'
+ICON_SUN = ('<svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/>'
+            '<path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>')
+
+
+def page(title: str, description: str, body: str, current: str = '') -> str:
+    v_css, v_theme, v_site = asset_version('site.css'), asset_version('theme.js'), asset_version('site.js')
+    full_title = SITE_NAME if title == SITE_NAME else f'{title} · {SITE_NAME}'
+
+    def nav(href: str, label: str, key: str) -> str:
+        cur = ' aria-current="page"' if key == current else ''
+        return f'<a class="nav-link" href="{href}"{cur}>{label}</a>'
+
+    return f'''<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{html.escape(full_title)}</title>
+<meta name="description" content="{html.escape(description)}">
+<meta name="robots" content="{ROBOTS_META}">
+<meta name="googlebot" content="{ROBOTS_META}">
+<meta name="bingbot" content="{ROBOTS_META}">
+<meta name="tdm-reservation" content="1">
+<meta http-equiv="Content-Security-Policy" content="{CSP}">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/assets/fonts/Inter-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/Inter-Medium.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/site.css?v={v_css}">
+<script src="/assets/theme.js?v={v_theme}"></script>
+<script src="/assets/site.js?v={v_site}" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="header"><div class="wrap header-row">
+  <a class="logo" href="/"><span class="logo-mark" aria-hidden="true">PH</span><span class="logo-word">{SITE_NAME}</span></a>
+  <nav class="nav" aria-label="Main">{nav('/#posts', 'Posts', 'posts')}{nav('/about/', 'About', 'about')}</nav>
+  <button class="theme-btn" type="button" data-theme-toggle aria-label="Use the dark theme">{ICON_MOON}{ICON_SUN}</button>
+</div></header>
+<main id="main">
+{body}
+</main>
+<footer class="footer"><div class="wrap footer-grid">
+  <div>
+    <p class="footer-name">{SITE_NAME}</p>
+    <p class="footer-note">{SITE_TAGLINE}.</p>
+  </div>
+  <nav class="footer-links" aria-label="Footer">
+    <a href="/#posts">Posts</a><a href="/about/">About</a>
+    <a href="https://www.linkedin.com/in/philipp-heider/" rel="noopener noreferrer">LinkedIn</a>
+    <a href="/about/#contact" data-mail="philipp-heider|outlook.com">Email</a>
+  </nav>
+  <p class="footer-small">© 2026 {SITE_NAME}. No cookies, no tracking, no requests to other servers.</p>
+</div></footer>
+</body>
+</html>
+'''
+
+
+def post_row(p: dict) -> str:
+    return f'''<li class="post-row"><a href="/posts/{p['slug']}/">
+  <span class="post-num">{p['rank']:02d}</span>
+  <span class="post-main">
+    <span class="post-area">{AREA_LABELS[p['area']]}</span>
+    <span class="post-title">{inline(p['title'])}</span>
+    <span class="post-sum">{inline(p['summary'])}</span>
+  </span>
+  <span class="post-time">{p['minutes']} min</span>
+</a></li>'''
+
+
+def post_page(p: dict, by_slug: dict, total: int) -> str:
+    takeaways = ''.join(f'<li>{inline(t)}</li>' for t in p['takeaways'])
+    related = []
+    for slug in p['related']:
+        r = by_slug.get(slug)
+        if r is None:
+            raise SystemExit(f'{p["slug"]}: related post {slug} does not exist')
+        related.append(f'<li><a href="/posts/{r["slug"]}/"><span class="rn-meta">{r["rank"]:02d} · {AREA_LABELS[r["area"]]}</span>'
+                       f'<span class="rn-title">{inline(r["title"])}</span></a></li>')
+    read_next = (f'<nav class="read-next" aria-label="Read next"><h2>Read next</h2><ul>{"".join(related)}</ul></nav>'
+                 if related else '<div class="read-next"></div>')
+    return f'''<article class="post">
+  <header class="post-head"><div class="wrap narrow">
+    <a class="back" href="/#posts">All posts</a>
+    <p class="eyebrow"><span>{p['rank']:02d} / {total:02d}</span><span>{AREA_LABELS[p['area']]}</span></p>
+    <h1>{inline(p['title'])}</h1>
+    <p class="lead">{inline(p['summary'])}</p>
+    <p class="byline"><strong>{SITE_NAME}</strong><time datetime="{p['date']}">{p['date']}</time><span>{p['minutes']} min read</span></p>
+    <section class="takeaways" aria-label="Key takeaways"><h2>Key takeaways</h2><ul>{takeaways}</ul></section>
+  </div></header>
+  <div class="wrap narrow">
+    <div class="prose">
+{p['html']}
+    </div>
+    <aside class="author">
+      <p><strong>{SITE_NAME}</strong> designs, builds and operates software and AI systems for regulated documents.
+      <a href="/about/">More about me</a>.</p>
+    </aside>
+    {read_next}
+  </div>
+</article>'''
+
+
+# ── the brand field: ruled hairlines, lifted as in a ridgeline chart ────────
+
+def field_svg(w: int = 1600, h: int = 640, lines: int = 30) -> str:
+    """A calm static picture after the Simplura field: lines at an even spacing, lifted by a smooth field.
+    Each line is a filled band, drawn top to bottom, so a lifted line hides the lines behind it."""
+    bumps = [(0.74, 0.46, 0.13, 92.0), (0.58, 0.74, 0.09, 54.0), (0.90, 0.70, 0.08, 44.0), (0.40, 0.30, 0.10, 24.0)]
+    gap = h / (lines + 2)
+    steps = 96
+    bands = []
+    for i in range(lines):
+        y0 = gap * (i + 2)
+        pts = []
+        top = 0.0
+        for k in range(steps + 1):
+            x = -12 + (w + 24) * k / steps
+            lift = 0.0
+            for cx, cy, s, a in bumps:
+                dx = (x / w - cx) / s
+                dy = (y0 / h - cy) / (s * 2.6)
+                lift += a * math.exp(-(dx * dx + dy * dy))
+            top = max(top, lift)
+            pts.append(f'{x:.1f} {y0 - lift:.1f}')
+        alpha = 0.16 + min(0.55, top / 120)
+        d = 'M' + ' L'.join(pts) + f' L{w + 12} {h + 20} L-12 {h + 20}Z'
+        bands.append(f'<path d="{d}" stroke-opacity="{alpha:.2f}"/>')
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" preserveAspectRatio="xMaxYMid slice">'
+            '<defs><radialGradient id="g" gradientUnits="userSpaceOnUse" cx="1150" cy="260" r="1100">'
+            '<stop offset="0" stop-color="#124344"/><stop offset=".55" stop-color="#0d2e2f"/><stop offset="1" stop-color="#0b2526"/>'
+            '</radialGradient></defs>'
+            f'<rect width="{w}" height="{h}" fill="url(#g)"/>'
+            '<g fill="url(#g)" stroke="#7fd0c6" stroke-width="1.1" stroke-linejoin="round">' + ''.join(bands) + '</g></svg>')
+
+
+FAVICON = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#0f5d5e"/>'
+           '<text x="32" y="42" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-weight="600" '
+           'font-size="28" fill="#ffffff" letter-spacing="-1">PH</text></svg>')
+
+
+# ── crawler files ────────────────────────────────────────────────────────────
+
+def robots_txt() -> str:
+    head = ('# This site asks every crawler, search engine and AI system to stay out:\n'
+            '# no search, no AI input, no AI training. This is a request; nothing on GitHub Pages enforces it.\n\n'
+            'User-agent: *\nDisallow: /\nContent-Signal: search=no, ai-input=no, ai-train=no\n\n')
+    return head + ''.join(f'User-agent: {b}\n' for b in NAMED_CRAWLERS) + 'Disallow: /\n'
+
+
+AI_TXT = ('# Spawning ai.txt: no use of this site\'s text, images or code for AI training or AI input.\n'
+          'User-Agent: *\nDisallow: /\nDisallow: *\n')
+TDMREP = json.dumps([{'location': '/*', 'tdm-reservation': 1}], indent=2) + '\n'
+
+
+# ── build ────────────────────────────────────────────────────────────────────
+
+def write(rel: str, text: str) -> None:
+    path = OUT / rel
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text, encoding='utf-8')
+
+
+def main() -> None:
+    posts = sorted((read_post(p) for p in (SRC / 'posts').glob('*.md')), key=lambda p: p['rank'])
+    ranks = [p['rank'] for p in posts]
+    if ranks != list(range(1, len(posts) + 1)):
+        raise SystemExit(f'post ranks must be 1..{len(posts)} without gaps, got {ranks}')
+
+    if OUT.exists():
+        shutil.rmtree(OUT)
+    shutil.copytree(SRC / 'assets', OUT / 'assets')
+    write('.nojekyll', '')
+    write('favicon.svg', FAVICON + '\n')
+    write('assets/field.svg', field_svg() + '\n')
+    write('robots.txt', robots_txt())
+    write('ai.txt', AI_TXT)
+    write('.well-known/tdmrep.json', TDMREP)
+
+    rows = '\n'.join(post_row(p) for p in posts)
+    home = (SRC / 'pages' / 'home.html').read_text(encoding='utf-8').replace('{{POSTS}}', rows).replace('{{COUNT_WORD}}', NUMBER_WORDS.get(len(posts), str(len(posts))))
+    write('index.html', page(SITE_NAME, SITE_TAGLINE + '.', home, current='posts'))
+
+    about = (SRC / 'pages' / 'about.html').read_text(encoding='utf-8')
+    write('about/index.html', page('About', 'Background, earlier projects, certificates and contact.', about, current='about'))
+
+    by_slug = {p['slug']: p for p in posts}
+    for p in posts:
+        write(f'posts/{p["slug"]}/index.html', page(p['title'], p['summary'], post_page(p, by_slug, len(posts))))
+
+    notfound = ('<section class="section"><div class="wrap narrow notfound"><p class="eyebrow"><span>404</span></p>'
+                '<h1>This page does not exist.</h1><p class="lead">The address can be old, or it can contain a typing error.</p>'
+                '<p><a class="btn" href="/">Go to the start page</a></p></div></section>')
+    write('404.html', page('Page not found', 'This page does not exist.', notfound))
+
+    print(f'built {len(posts)} posts into {OUT.relative_to(ROOT)}/')
+
+
+if __name__ == '__main__':
+    main()

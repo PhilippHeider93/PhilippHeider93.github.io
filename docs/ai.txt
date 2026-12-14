@@ -1,0 +1,4 @@
+# Spawning ai.txt: no use of this site's text, images or code for AI training or AI input.
+User-Agent: *
+Disallow: /
+Disallow: *
