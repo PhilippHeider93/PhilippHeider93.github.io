@@ -17,14 +17,6 @@
     });
   }
 
-  // The address is joined here, so the HTML holds no mailto link for address harvesters.
-  Array.prototype.forEach.call(document.querySelectorAll('[data-mail]'), function (a) {
-    var parts = a.getAttribute('data-mail').split('|');
-    var address = parts[0] + '@' + parts[1];
-    a.setAttribute('href', 'mailto:' + address);
-    if (a.hasAttribute('data-mail-show')) a.textContent = address;
-  });
-
   if (!navigator.clipboard) return;
   Array.prototype.forEach.call(document.querySelectorAll('.code'), function (figure) {
     var button = figure.querySelector('.code-copy');

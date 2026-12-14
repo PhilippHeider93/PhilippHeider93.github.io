@@ -380,7 +380,6 @@ def page(title: str, description: str, body: str, current: str = '', head_extra:
   <nav class="footer-links" aria-label="Footer">
     <a href="/#posts">Posts</a><a href="/about/">About</a>
     <a href="https://www.linkedin.com/in/philipp-heider/" rel="noopener noreferrer">LinkedIn</a>
-    <a href="/about/#contact" data-mail="philipp-heider|outlook.com">Email</a>
   </nav>
   <p class="footer-small">© 2026 {SITE_NAME}. No cookies, no tracking, no requests to other servers.</p>
 </div></footer>
