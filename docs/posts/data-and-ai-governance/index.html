@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Four governance decisions for AI in a regulated product · Philipp Heider</title>
-<meta name="description" content="A policy says what you want. The system shows what you do. These are four governance questions from my product, the options I compared, and the price of each choice.">
+<title>A machine read a figure from a PDF. Do I show it, or wait for a person? · Philipp Heider</title>
+<meta name="description" content="One governance decision from my product, written as a decision record. Three options for a figure that a machine read from an official table, what each one costs, and the price of my choice.">
 <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex, noai, noimageai">
 <meta name="googlebot" content="noindex, nofollow, noarchive, nosnippet, noimageindex, noai, noimageai">
 <meta name="bingbot" content="noindex, nofollow, noarchive, nosnippet, noimageindex, noai, noimageai">
@@ -30,47 +30,40 @@
 <article class="post">
   <header class="post-head"><div class="wrap narrow">
     <a class="back" href="/#posts">All posts</a>
-    <p class="eyebrow"><span>11 / 19</span><span>Compliance</span></p>
-    <h1>Four governance decisions for AI in a regulated product</h1>
-    <p class="lead">A policy says what you want. The system shows what you do. These are four governance questions from my product, the options I compared, and the price of each choice.</p>
+    <p class="eyebrow"><span>11 / 16</span><span>Compliance</span></p>
+    <h1>A machine read a figure from a PDF. Do I show it, or wait for a person?</h1>
+    <p class="lead">One governance decision from my product, written as a decision record. Three options for a figure that a machine read from an official table, what each one costs, and the price of my choice.</p>
     <p class="byline"><strong>Philipp Heider</strong><time datetime="2026-12-14">2026-12-14</time><span>3 min read</span></p>
-    <section class="takeaways" aria-label="Key takeaways"><h2>Key takeaways</h2><ul><li>Write each governance rule as a short decision: the options, what each one costs, and your choice.</li><li>An option is rarely wrong in general. It is wrong for a situation.</li><li>Write down the price that you accept, before an audit finds it.</li></ul></section>
+    <section class="takeaways" aria-label="Key takeaways"><h2>Key takeaways</h2><ul><li>Write a hard governance rule as a short decision record: context, options, choice, price.</li><li>A label on a machine-made figure does not travel with the figure.</li><li>Judge the option by the harm of a wrong figure, not by the average accuracy of the reader.</li><li>Record the price of the choice before an audit finds it.</li></ul></section>
   </div></header>
   <div class="wrap narrow">
     <div class="prose">
-<p>A governance policy says what a company wants: “we protect data”, “a person stays in control”. An auditor or a customer’s IT team then checks what the system really does.</p>
-<p>So I write each governance rule as a short decision: the question, the options, what each option costs, and my choice. Here are four of them.</p>
+<p>Most governance papers state wishes: “a person stays in control”. I find one written decision more useful than a policy. This is one of them.</p>
+<p>I write such decisions as short architecture decision records (ADRs, a format from Michael Nygard): context, options, choice, consequences. For the risk, I use the lens of risk-based assurance, as in GAMP 5 and CSA. The effort goes where a failure does the most harm.</p>
 <aside class="callout callout--note"><p><strong>Note:</strong> This is how I decided for my own product. It is not legal advice.</p></aside>
-<h2 id="1-what-may-we-store-from-other-publishers">1. What may we store from other publishers?</h2>
-<p>My system reads guidelines, registers and statistics from many publishers. Each publisher has its own terms. Some allow copies, some allow reading only, and some do not allow automated access at all.</p>
-<div class="table-wrap"><table><thead><tr><th scope="col">Option</th><th scope="col">Good</th><th scope="col">Bad</th></tr></thead><tbody><tr><td>Store everything</td><td>Fast and simple</td><td>Some copies break the publisher’s terms</td></tr><tr><td>Store nothing, always read live</td><td>No copies to explain</td><td>Slow, and the source can change between two reads</td></tr><tr><td>Decide for each source</td><td>Each source follows its own terms</td><td>Someone must keep the list up to date</td></tr></tbody></table></div>
-<p><strong>My choice:</strong> each source has a recorded right, with the evidence for it. The right decides one of three things: we may keep a copy, we may only read it live, or we do not use it.</p>
-<p><strong>The price:</strong> the list needs care. When a publisher changes its terms, someone must look again.</p>
-<h2 id="2-is-every-change-recorded">2. Is every change recorded?</h2>
-<p>Rules for electronic records, such as 21 CFR Part 11 in the US, ask for an audit trail: a record of who changed what and when.</p>
-<p>My first design saved the change first and the record second. Then I found changes that a start-up script had made with no record at all. A script has no one to try again when the record fails.</p>
-<div class="table-wrap"><table><thead><tr><th scope="col">Option</th><th scope="col">Good</th><th scope="col">Bad</th></tr></thead><tbody><tr><td>Save the change, then the record</td><td>Simple</td><td>A change can exist without its record</td></tr><tr><td>Save both in one step</td><td>No change without its record</td><td>A little slower, and more code</td></tr></tbody></table></div>
-<p><strong>My choice:</strong> for the data that the platform itself manages, the change and its record are saved in one step. If the record fails, the change is undone. I added the missing old records afterwards and marked them as late.</p>
-<p><strong>The price:</strong> when a script makes a change, the record names the script, not the person who ran it.</p>
-<h2 id="3-who-vouches-for-a-number-that-a-machine-read">3. Who vouches for a number that a machine read?</h2>
-<p>Some numbers that users cite sit in tables in official PDF files. Machine readers get most of them right. When they are wrong, nobody can see it: a range becomes a single value, or a part becomes the whole. In a regulated document, a wrong number is worse than no number.</p>
-<div class="table-wrap"><table><thead><tr><th scope="col">Option</th><th scope="col">Good</th><th scope="col">Bad</th></tr></thead><tbody><tr><td>Show the number with a “machine-read” label</td><td>Fast and cheap</td><td>People copy the number without the label</td></tr><tr><td>A machine suggests, a person confirms, users see only confirmed numbers</td><td>A person stands behind every number</td><td>Users wait until someone checks</td></tr></tbody></table></div>
-<p><strong>My choice:</strong> the second option. It is built and not yet switched on. Until a person confirms a number, it shows as “being checked”.</p>
-<p><strong>The price:</strong> time. Every number waits for a person.</p>
-<h2 id="4-may-the-ai-change-its-own-rules">4. May the AI change its own rules?</h2>
-<p>My system turns people’s corrections into suggestions, for example a better instruction for an agent. That is useful. But if a suggestion could also change what the agent is allowed to do, the AI would set its own permissions.</p>
-<div class="table-wrap"><table><thead><tr><th scope="col">Option</th><th scope="col">Good</th><th scope="col">Bad</th></tr></thead><tbody><tr><td>Apply a suggestion when a test score improves</td><td>Fast learning</td><td>The tests drift with the system, so “better” can hide damage</td></tr><tr><td>A person approves each suggestion</td><td>Clear responsibility</td><td>A reviewer can miss a permission change that reads like style</td></tr><tr><td>Lock the permissions, and let the AI suggest only wording</td><td>Permissions stay in human hands</td><td>Slower learning</td></tr></tbody></table></div>
-<p><strong>My choice:</strong> the third option. What an agent may do, such as its tools, its sources and when a person must approve, is locked in code. A learning suggestion can only change wording. It is checked before a person sees it, and the person decides.</p>
-<p><strong>The price:</strong> the system learns more slowly.</p>
-<h2 id="what-i-take-from-this">What I take from this</h2>
-<ol><li><strong>A short decision record is the cheapest governance tool that I know.</strong> It takes an hour and keeps the reason for later.</li><li><strong>Options fit situations.</strong> A “machine-read” label is fine for a rough estimate. It is not fine for a number in a regulated document.</li><li><strong>Write down the price.</strong> A known limit that is written down is a decision. A limit that nobody wrote down is a finding in the next audit.</li></ol>
-<p>More on related topics: <a href="/posts/marking-ai-text/">marking AI text</a>, <a href="/posts/tenant-isolation/">tenant isolation</a>, <a href="/posts/audit-trail-reads/">reading the audit trail</a> and <a href="/posts/erasure-and-audit-trail/">erasure</a>.</p>
+<h2 id="the-question">The question</h2>
+<p>My product helps people cite the annual cost of a treatment from an official decision document. The figures sit in tables inside PDF files. The layout changes from one decision to the next. There are ranges, combined parts, footnotes and tables that continue on the next page.</p>
+<p>I have two machine readers for these tables. On my test decisions, both are good. Both are also sometimes wrong in a way that the reader cannot see. A range is read as its lower bound. A part is read as the whole. A row on a continuation page is missed.</p>
+<p>In a regulated dossier, a wrong cost is worse than no cost. The reader of the document cannot tell a machine reading from a checked one.</p>
+<p>So the question is: <strong>when a machine reads a figure, do I show it, or do I wait for a person?</strong></p>
+<h2 id="the-options">The options</h2>
+<div class="table-wrap"><table><thead><tr><th scope="col">Option</th><th scope="col">Good</th><th scope="col">Bad</th></tr></thead><tbody><tr><td>Show the figure with a “machine-read” label</td><td>Fast. No human work.</td><td>A label does not travel. People copy the figure and leave the label behind. A mark cannot make a wrong figure right.</td></tr><tr><td>Show the figure once the reader’s record is good enough</td><td>Scales. No human work per figure.</td><td>Needs a fair record, and a “good enough” bar that I set. An average hides the rare wrong figure, and the harm sits in that tail.</td></tr><tr><td>A person confirms, and users see only confirmations</td><td>A named person and the exact pages stand behind each figure.</td><td>Every new figure waits. Operator time becomes a cost.</td></tr><tr><td>Let the user who cites the figure confirm it</td><td>No queue.</td><td>The confirmation is shared by all customers. One customer would confirm for the others.</td></tr></tbody></table></div>
+<h2 id="the-choice">The choice</h2>
+<p>The third option. A reader only proposes. A platform operator checks the cost pages by hand. Users read only what a person confirmed. Until then, the figure shows as “being checked”.</p>
+<p>A confirmation is stored with the evidence that the operator saw. It does not change afterwards. Each confirmation also scores every reader version against a person’s answer. That gives me a record of each reader on real cases, so I can decide the second option later on evidence, if I want to. The record is information. It does not switch anything on.</p>
+<p>A test fails if any path would send a reader’s figure to a customer. Changing that rule means changing the decision record first.</p>
+<h2 id="the-price">The price</h2>
+<ul><li><strong>Time.</strong> A new figure reads “being checked” until an operator confirms it. I will measure the effort on the first real cases.</li><li><strong>A person is a bottleneck.</strong> The queue shows the load and the oldest wait.</li><li><strong>A person also makes mistakes.</strong> The checks make a mistake visible after the fact. They do not prevent it.</li></ul>
+<p>The status is: built, not yet switched on.</p>
+<h2 id="what-i-would-change-my-mind-on">What I would change my mind on</h2>
+<p>If the record of a reader stays clean across a fair sample, I will reconsider the second option. It would also need a second vendor to check the reader, a cost estimate and my own decision. The three-option table stays in the record, so the next decision starts from the old reasons.</p>
+<p>More on related topics: <a href="/posts/marking-ai-text/">marking AI text</a>, <a href="/posts/tenant-isolation/">tenant isolation</a> and <a href="/posts/erasure-and-audit-trail/">erasure and the audit trail</a>.</p>
     </div>
     <aside class="author">
       <p><strong>Philipp Heider</strong> is an engineer who understands complex problems and finds solutions to them, with software and AI.
       <a href="/about/">More about me</a>.</p>
     </aside>
-    <nav class="read-next" aria-label="Read next"><h2>Read next</h2><ul><li><a href="/posts/marking-ai-text/"><span class="rn-meta">12 · Compliance</span><span class="rn-title">How to mark AI-generated text when the origin is unknown</span></a></li><li><a href="/posts/audit-trail-reads/"><span class="rn-meta">14 · Compliance</span><span class="rn-title">Why reading the audit trail must never write to it</span></a></li><li><a href="/posts/tenant-isolation/"><span class="rn-meta">13 · Security</span><span class="rn-title">How to ensure one customer never sees the data of another customer</span></a></li><li><a href="/posts/erasure-and-audit-trail/"><span class="rn-meta">15 · Compliance</span><span class="rn-title">Observations of the right to erasure and the audit trail</span></a></li></ul></nav>
+    <nav class="read-next" aria-label="Read next"><h2>Read next</h2><ul><li><a href="/posts/marking-ai-text/"><span class="rn-meta">12 · Compliance</span><span class="rn-title">Marking AI-generated text, including text of unknown origin</span></a></li><li><a href="/posts/tenant-isolation/"><span class="rn-meta">13 · Security</span><span class="rn-title">Tenant isolation in one shared database</span></a></li><li><a href="/posts/erasure-and-audit-trail/"><span class="rn-meta">14 · Compliance</span><span class="rn-title">The audit trail: reads, erasure and the limits of a checksum chain</span></a></li></ul></nav>
   </div>
 </article>
 </main>

@@ -1,40 +1,34 @@
 ---
-title: How to ensure a test can fail
+title: Tests that can fail: five checks and their limits
 rank: 8
 area: testing
 group: build
 date: 2026-12-14
-summary: A test that cannot fail gives the same false assurance as a safeguard that cannot fail. These are the rules I use to prove that each test can catch the error that it is for.
-takeaways: Red first: see the test fail on the old code before you trust it on the new code. | Add a positive control. An empty comparison passes for nothing at all. | Remove a line on purpose. If every test stays green, the test is weak or the line is not necessary. | Never rerun a test or weaken an assertion to get green. Find the cause.
+summary: A green suite says that nothing we test is broken. It does not say that the tests can find anything. These are the checks I use to see that a test can catch the error that it is for.
+takeaways: Red first: see the test fail on the old code before you trust it on the new code. | Add a positive control. An empty comparison passes for nothing at all. | Break a line on purpose, as a hand-made mutation test. If every test stays green, the test is weak or the line is not needed. | Never rerun a test or weaken an assertion to get green. Find the cause first.
 related: ai-safeguard-fails-loud, ci-on-my-own-machine
 ---
 
-A green test suite says that nothing we test is broken. It does not say that the tests can find anything. In one review, I found five checks in my own code base that could not fail. Each passed for any input, even the input it was written to catch.
+In one review, I found five checks in my own code base that could not fail. Each passed for any input, even the input it was written to catch. The question "can this test fail?" is old. Red-green-refactor, mutation testing and test-suite audits all ask it. This post lists the habits that I use, and says where each one is weak.
 
-This is the same problem as a [safeguard that fails silently](/posts/ai-safeguard-fails-loud/), one level lower.
+This is the same problem as a [safeguard that fails silently](/posts/ai-safeguard-fails-loud/), one level lower. A test is trustworthy only after I have seen it fail for the right reason, on data that is not empty.
 
-**A test is trustworthy only after I have seen it fail for the right reason, on data that is not empty.**
-
-## How a test that cannot fail looks
-
-Four shapes are common. The second and the third were in that review of my own code:
+## Four ways a test cannot fail
 
 - **The empty comparison.** The check loops over a list, and the list is empty. Nothing is compared, so nothing fails.
 - **The test that pins an absence.** One green test asserted that a monitor check runs only when the source reports a value. The check was in no list at all and ran nowhere. The test made the missing check look intended.
 - **The wrong place.** A required parameter was added, and the compiler raised no error, because that package excluded its tests from the type check.
 - **The suite that ran nothing.** Every test was skipped, and the suite reported green.
 
-In each shape, the check had no power to say "no". The rules below remove that gap.
+## Habit 1: red first
 
-## Rule 1: red first
+Write the test before the fix, and run it on the old code. It must fail, for the reason that you expect. Then fix the code and see it pass. A test that was never red says nothing about the fix.
 
-Write the test before the fix, and run it on the old code. It must fail, for the reason that you expect. Then fix the code and see it pass.
+My CI has one blocking rule: a commit that fixes a bug must also change a test file. This is weak, because it looks at the commit and not at the order of events.
 
-A test that was never red proves nothing about the fix. My CI enforces a simple form of this rule: a commit that fixes a bug must contain a test.
+My house rule is stronger. The new test and the fix go in one commit, and I run the new test against the old source to see it red. I note the result in the pull request. A check for "red without the fix" also exists, but it only advises. Red-then-green in two commits is common practice and is good evidence. My rule is a preference, and it is not the only valid way.
 
-That check looks at the commit, not at the order of events, so it can be met in a weak way. The rule I follow is stronger. I put the new test and the fix in one commit. I prove the red result by running the new test against the old source. The number of failing cases goes into the pull request. A separate test commit before the fix commit fails the CI check, and it proves nothing extra.
-
-## Rule 2: add a positive control
+## Habit 2: add a positive control
 
 Many checks compare two lists, and the comparison passes when both lists are empty. So a test can be green because the data did not load.
 
@@ -50,7 +44,7 @@ it('compares real rows', () => {
 });
 ```
 
-A positive control proves that the check can fire. For a check that must raise an alarm, feed it one known-bad case and assert that the alarm comes. The sketch shows both controls as small helpers. The names are illustrative.
+For a check that must raise an alarm, feed it one known-bad case and assert that the alarm comes. The sketch shows both controls as small helpers. The names are illustrative.
 
 ```ts
 interface Finding {
@@ -71,60 +65,44 @@ function assertCanFire(check: Check, knownBad: readonly string[]): void {
 }
 ```
 
-My CI applies the same idea to itself. A test phase must print a plan before it runs. Every planned gate must report. A suite that ran no test, even when all tests were skipped, counts as a failure. A committed `.only` fails the run for the same reason.
+My CI applies the same idea to itself. A test phase must print a plan before it runs, and every planned gate must report. A suite that ran no test counts as a failure. A committed `.only` fails the run.
 
-## Rule 3: remove a line on purpose
+## Habit 3: break a line on purpose
 
-Change the code on purpose and run the tests. If they stay green, you have a surviving mutant. The method is short:
+This is mutation testing, done by hand. Tools such as Stryker (JavaScript and TypeScript) and PIT (Java) generate many small changes to the code and report which ones no test notices. They are the right choice for broad coverage of a code base.
+
+I used hand-written mutants because my aim was narrow: a few checks that guard the most risk, where I know which behaviour must not change. I have no mutation-testing tool in the pipeline. That is a gap, and a tool would cover more code than I can by hand.
+
+The method:
 
 1. Pick one behaviour that the change must keep.
 2. Break it on purpose: delete the line, invert the condition, or return a constant.
-3. Run only the tests that should notice.
+3. Run the tests that should notice.
 4. If a test is red, the mutant is killed. Restore the line.
 5. If all tests are green, the mutant survived.
 
-A survivor has two possible causes:
+A survivor has two possible causes: the test is weak, or the line is not needed. My change notes list the mutants that I tried and which test killed each one, so a reviewer can check the claim.
 
-- The test is weak, and it does not see this behaviour.
-- The line is not necessary.
+The second cause was a surprise more than once. Once, I added a listener to stop a wait loop faster. When I removed it, every test stayed green, because the loop checked the same condition after each short pause. The design was larger than the problem, and I deleted the listener.
 
-My change notes list the mutants that I tried and which test killed each one. A reviewer can then check a claim such as "7 mutants killed" against the tests.
+## Habit 4: ratchet coverage and skips
 
-The second cause surprised me more than once. Once, I added a listener to stop a wait loop faster. When I removed it, every test stayed green, because the loop checked the same condition after each short pause. **The surviving mutant was not a missing test. The design was larger than the problem.** I deleted the listener.
+Coverage can go up but not down, and the count of skipped tests can go down but not up. A change that breaks the ratchet fails, even when all tests pass.
 
-Also look at what a test measures. I once had a test that checked the order of two branches in the source text. A mutation changed the behaviour and kept the text order, so the test stayed green. A test of the behaviour replaced it.
+## Habit 5: do not rerun or weaken to get green
 
-## Rule 4: ratchet coverage and skips
+When a test fails, two shortcuts give green: run it again, or weaken the assertion. Both hide the cause. Quarantining a flaky test and tracking it is normal practice, and I do it. The rule is narrower: I never retry until it passes. I read the failure down to the first failing assertion and name the cause first. I call a test flaky only with proof, such as a failure on the main branch too.
 
-Test coverage and the number of skipped tests are a ratchet in my CI. Coverage can go up but not down, and skips can go down but not up. A change that breaks the ratchet fails, even when all tests pass.
+A script error, such as a wrong database address, is an invalid result. It is neither red nor green.
 
-## Rule 5: never get green by rerunning or weakening
+## Extend before you add
 
-When a test fails, two shortcuts give green: run it again until it passes, or weaken the assertion. Both hide the cause. I name the cause first. If a test is flaky, the flakiness is the bug.
+Before I write a new test, I search for tests of the same module and set-up. If one exists, I add a case or a table row. A standalone test needs a one-line note that names the closest existing test and why it could not be extended.
 
-In practice, this means four habits:
+## What these checks do not show
 
-- Read a failed run down to its first failing assertion, and name the cause before any rerun.
-- Call a test flaky only with proof: it also fails on the main branch, or it is a recorded flake.
-- Treat a script error, such as a wrong database address, as an invalid result. It is neither red nor green.
-- Move a test to another harness only when it is red there with the fix reverted.
+A killed mutant shows that the tests see that one change, not every change. A positive control shows that a check can fire on one known input. A coverage ratchet counts lines that ran, not errors that would be caught. Hand-made mutants cover few lines. None of this replaces review.
 
-## Rule 6: extend a test before you add one
+## For a validation team
 
-More tests do not mean more safety. Before I write a new test, I search for tests of the same module and the same set-up. If one exists, I add a case or a table row to it. A standalone test needs a one-line note that names the closest existing test and says why it could not be extended. Test names describe behaviour, not a review round or a fix number. 
-
-## What a killed mutant cannot prove
-
-These rules do not prove that a suite is complete. A killed mutant shows that the tests see that one change, not every change. A positive control shows that a check can fire on one known input, not on all inputs. A coverage ratchet counts lines that ran, not errors that would be caught. Mutation by hand also covers only a few lines at a time. The rules make false assurance harder to reach. They do not remove the need for review.
-
-## Where a validation team can start
-
-A regulated IT department can start with three changes:
-
-1. **Add the positive control to each validation script.** Qualification and migration checks often compare two sets. Make them fail when a set is empty.
-2. **Ask for the red result in each review.** The pull request shows the failing test against the old code, with the count of failing cases.
-3. **Run a mutation review on the code that guards the most risk.** Do it by hand for one afternoon. You do not need a tool to start.
-
-## Treat tests as safeguards
-
-I ask each test the two questions that I ask each safeguard: can it fail, and does it see real data? A green result that I cannot explain gets no trust.
+Add the positive control to each validation script, because qualification and migration checks often compare two sets. Ask for the red result in each review. Run a mutation review, by hand or with a tool, on the code that guards the most risk. This fits a risk-based assurance approach: spend the effort where a silent failure costs most.

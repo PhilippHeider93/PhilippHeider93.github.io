@@ -1,71 +1,72 @@
 ---
-title: How I run a software factory of AI coding agents
+title: Running many AI coding sessions with review gates
 rank: 6
 area: factory
 group: build
 date: 2026-12-14
-summary: I am one developer, and up to about ten AI coding sessions work for me at the same time. This post is about the rules that keep their work correct, reviewable and under my control.
-takeaways: One coordinator session plans and assigns. Only it asks me for decisions, and only it merges and deploys, with my explicit go. | Each change gets a blind review: a reviewer that did not write it and does not see the author's conclusion. | Each session writes a handover file, so a fresh session continues from facts, not from a long conversation. | Most failures came from parallel work on shared resources, for example the same go to two sessions.
-related: ci-on-my-own-machine, guards-for-ai-coding-agents
+summary: I am one developer, and up to about ten AI coding sessions work for me at the same time. This post describes the roles, the review gates and the limits of that set-up, including the review I cannot get.
+takeaways: One coordinator session plans and collects. Only it asks me for decisions, and a merge or deploy needs my explicit approval. | Each change gets a blind review from a fresh AI session that does not see the author's conclusion. | Tests, a walk through the changed flows and a short summary support my approval. No second human reads the code. | The reviewers come from one vendor, so they can share blind spots. I accept this as a known risk.
+related: ci-on-my-own-machine, guards-for-ai-coding-agents, test-ai-judge-on-unseen-data
 ---
 
-Can AI coding agents build production software? In my experience, yes, if the work around them is controlled. The agents write most of the code for my platform. The decisions, the gates and the release stay with me.
+AI coding agents write most of the code for my platform. This post describes how I control that work, what the controls are worth, and where they stop.
 
-By a software factory, I mean a set of roles, gates and written records around AI coding sessions. The sessions produce the code, and a person stays responsible for the result.
+By a software factory, I mean roles, gates and written records around AI coding sessions. The sessions produce the code, and a person stays responsible for the result.
 
-## The structure
+## The set-up
 
-The factory has three roles:
+There are three roles:
 
-- **Lanes.** Each lane is one AI coding session with one task, its own branch and its own working copy. Up to about ten lanes run at the same time.
-- **One coordinator.** One session plans the work, gives tasks to the lanes, and collects their results. It is the only session that asks me a question.
-- **Me.** I decide what to build, I answer the coordinator, and I give the go for each merge and each deploy.
+- **Worker sessions.** Each is one AI coding session with one task, its own branch and its own working copy. Up to about ten run at the same time.
+- **One coordinator.** One session plans the work, gives tasks to the workers and collects their results. It is the only session that asks me a question.
+- **Me.** I decide what to build, and I approve each merge and each deploy.
 
-!figure[factory] Lanes do the work, the coordinator collects it, an independent reviewer reads each change, and nothing reaches production without my go.
+!figure[factory] Worker sessions do the work, the coordinator collects it, a fresh reviewer reads each change, and nothing reaches production without my approval.
 
-## Why this structure
+## The options I weighed
 
-Three simpler set-ups are possible, and each has a cost.
+The realistic alternative is an ordinary pull-request flow with human review. A team of people reviews each change, and the author explains it. This is the established practice, and it has real strengths. A human reviewer knows the product and the customers, and does not share the blind spots of a model. But I am one person. Human review of ten parallel streams would be the bottleneck, or it would become a quick look.
+
+Other set-ups also have costs:
 
 - **One long session.** It is easy to follow. But the context fills up, and the session that wrote the code also judges it.
 - **Many sessions with no coordinator.** Then I become the coordinator, and each session asks me questions at its own pace.
-- **Many sessions in one working copy.** Two sessions in one working copy share one current commit, and they fight over it. So each lane has its own.
+- **Many sessions in one working copy.** They share one current commit and fight over it.
 
-The chosen set-up has its own cost. The coordinator is a single point of failure, so it keeps a handover file as well. I accept this, because one session that holds the picture is easier to check than ten.
+My choice is a coordinator, separate working copies and AI review. The price is one point of failure, and a review that is weaker than a team of people. The coordinator keeps a handover file, so a fresh session can take over.
 
-## The plan comes first
+## Who reviews what
 
-The agents do not start from a chat message. Each larger feature starts from a written specification. It states what the feature must do, what it must not do, and how we will know that it works. A technical plan and a numbered task list follow, and only then the code. When the work is done, a short post-flight report records what changed in the documentation.
+I say this plainly, because it is the weakest part:
 
-Three more documents keep the work consistent over months:
+- **AI review.** A fresh AI session reads each change without the author's summary. A stronger model reviews the hard changes. A reviewer that reads the conclusion first tends to confirm it.
+- **Automated tests.** Unit, integration and end-to-end tests run on every change, as [my own CI](/posts/ci-on-my-own-machine/) reports.
+- **A walk of the changed flows.** Before I approve, the changed flows are exercised in the running application.
+- **My approval.** It rests on a short summary: the CI result, the review verdicts, the result of the walk, the known limits and the rollback target.
 
-- Architecture decisions are recorded one by one, with the reason and the rejected options.
-- Threat models for the security boundaries change in the same pull request as the code that touches the boundary.
-- One file of binding rules tells every session how to write code, tests and comments in this project. Each new lesson becomes a rule there, with its reason.
+No human reads the code besides me. All authors and reviewers are models from one vendor. They can share blind spots, the same weakness that [post 2](/posts/test-ai-judge-on-unseen-data/) describes for AI judges. I accept this as a known risk. It is a reason to keep the tests strong and the approval human.
 
-## Five rules that keep the work reviewable
+## Plan first
 
-1. **Merge and deploy need my explicit go.** The coordinator asks for it only when all gates are green. The gates are the unit, integration and end-to-end tests, the edge cases and a blind review.
-2. **Each change gets a blind review.** A separate reviewer reads only the change. It does not see the author's summary, because a reviewer that reads the conclusion first tends to confirm it.
-3. **A fix after a review needs its own review.** A small fix after the review is still new code. It gets a fresh blind read of exactly that fix.
-4. **Each verdict names the open high-risk findings.** The verdict has one line: "open HIGH: none", or the list. A high-risk finding blocks the release, even when nobody knows how to trigger it.
-5. **Work ships in release trains.** Several finished changes go into one release branch. The full test suite runs once on the combination, and then the train goes to production as one release.
+The agents do not start from a chat message. Each larger feature starts from a written specification: what it must do, what it must not do, and how we will know that it works. A technical plan and a numbered task list follow, and only then the code. This is spec-first work, and it gives a reviewer something to check the code against.
 
-Each lane also keeps a handover file: the current state, the next step and the open risks. When a session ends, a fresh session starts from that file. A new session that reads a short file of facts makes fewer errors than an old session that carries a long conversation.
+Two more records keep the work consistent over months:
 
-The factory also uses different models for different work. The strongest model takes the most difficult steps, for example a design decision or a difficult bug. Cheaper models do routine work, for example a search across many files.
+- **Architecture decision records.** Each decision is written down with its reason and the rejected options, in the form that Michael Nygard described.
+- **One file of binding rules** for code, tests and comments. Each new lesson becomes a rule there, with its reason.
 
-## One machine, one queue
+## Rules for review
 
-All lanes share one machine for builds and tests, and two heavy runs at the same time give unreliable results. So the machine has simple rules:
+1. **Merge and deploy need my explicit approval.** The coordinator asks only when the gates are green.
+2. **A fix after a review needs its own review.** A small fix is still new code. A fresh reviewer reads exactly that fix.
+3. **Each verdict names the open high-risk findings.** The line reads "open HIGH: none", or it lists them. A high-risk finding that the change introduces blocks the release, even when nobody knows how to trigger it.
+4. **Finished changes go out in batches.** Several changes join one release branch, in the way a merge queue batches changes. The full test suite runs once on the combination, and the batch goes to production as one release.
 
-- A session that needs the machine quiet announces a hold in a file. Every script reads that file before it acts.
-- Waiting sessions join a queue that passes the machine on. Before the queue existed, 23 hand-overs were relayed by hand in one day.
-- A turn that nobody picks up expires after ten minutes, so a dead session blocks nobody for long.
+Each session also writes a handover file: the current state, the next step and the open risks. A fresh session that reads a short file of facts makes fewer errors than an old session with a long conversation.
 
 ## The verdict as data
 
-A review verdict is not a free text that the coordinator interprets. It has fixed fields, so the merge rule is mechanical. This sketch shows the idea. The names and the rule are illustrative.
+A review verdict is not free text that the coordinator interprets. It has fixed fields, so the merge rule is mechanical. This sketch shows the idea. The names and the rule are illustrative.
 
 ```ts
 type Origin = 'new' | 'pre-existing';
@@ -86,44 +87,30 @@ type Gate = 'final' | 'blocked' | 'ask-owner';
 function gate(v: Verdict): Gate {
   // A fix after the review is new code: it needs its own blind read.
   if (v.reviewedHead !== v.currentHead) return 'blocked';
-  // A high-risk finding that this change introduces blocks, however unlikely its trigger.
+  // A high-risk finding that this change introduces blocks.
   if (v.openHigh.some((h) => h.origin === 'new')) return 'blocked';
-  // An older finding may not be waived by the coordinator alone.
+  // An older finding is not waived by the coordinator alone.
   if (v.openHigh.length > 0) return 'ask-owner';
   return 'final';
 }
 ```
 
-The rules behind it came from real misses. One verdict said "final" and listed a new high-risk finding under follow-ups, so the headline read as a go. In another case, a narrowing fix after the blind pass was read only by its author. A fresh reader then found holes in it.
-
-Before a train is assembled, a script also checks that each fix commit carries its test. Draft pull requests never had a run of their own, so the rule would otherwise fail first in the train run.
+The rule came from real misses. One verdict said "final" and listed a new high-risk finding under follow-ups, so the headline read as approval. In another case, a narrowing fix after the review was read only by its author. A fresh reader then found holes in it.
 
 ## What went wrong
 
-The agents rarely failed at the code. **Most failures came from parallel work on shared resources.**
+The agents rarely failed at the code. Most failures came from parallel work on shared resources:
 
-- **The same go reached two sessions.** Both sessions merged at the same time. Now exactly one session executes a go, and the other only confirms.
-- **A status command changed the state.** On the shared test machine, one command that looked like a question ("is the machine free?") took the machine for itself. A status command must never change the state.
-- **A push cancelled a test run.** A lane pushed a new commit to a branch while its test run was going. The test runner cancelled the old run for the newer commit, and the result was lost. Now a lane keeps its commits local until its run ends.
-- **A release branch closed a pull request.** The release branch contained the commit of a separate fix. When the lane pushed the release branch, the code host marked the fix as merged. A later commit for that fix needed a new pull request.
+- **The same approval reached two sessions.** Both merged at once. Now exactly one session acts on an approval.
+- **A status command changed the state.** One command that looked like a question ("is the machine free?") took the shared test machine for itself.
+- **A push cancelled a test run.** The runner cancelled the old run for the newer commit. Now a session keeps its commits local until its run ends.
 
-Each of these failures became a written rule in the memory of the factory, with the reason. The next session reads the rule before it starts.
+Each failure became a written rule with its reason. The next session reads the rule before it starts.
 
-## The limits of one developer's evidence
+## Limits of the evidence
 
-This is the experience of one developer on one product. I have no controlled comparison with a conventional team, so I make no claim about speed or cost. Failures that nobody noticed are missing from this post. The rules lower the risk of an error reaching production. They do not prove that the software is correct.
+This is one developer on one product. I have no controlled comparison with a conventional team, so I make no claim about speed or cost. Failures that nobody noticed are missing here. The gates lower the risk of an error reaching production. They do not show that the software is right.
 
-## Four steps for a regulated team
+## What a regulated team can take from it
 
-You do not need ten agents to use these ideas. A regulated IT team can start with four steps:
-
-1. **Separate the author from the reviewer.** The reviewer reads the change, not the author's conclusion.
-2. **Write the verdict in a fixed form.** One line for open high-risk findings makes "none" a statement and not an omission.
-3. **Make shared resources visible.** A test environment or a deploy slot needs an owner and a queue.
-4. **Keep the human go.** Software prepares the release, and a named person approves it.
-
-Each step leaves a record that an auditor can read.
-
-## Output needs gates
-
-The agents multiply the output of one developer. The gates decide how much of that output I can trust: one coordinator, independent review, written handovers and a human go for each release.
+You do not need ten agents. Separate the author from the reviewer. Write the verdict in a fixed form. Give each shared resource an owner and a queue. Keep a named person who approves each release. In a validated environment, the written verdicts and approvals support change control, but they do not replace it. GxP change control needs an approver who is independent of the author, usually from quality assurance, and AI reviewers plus a sole developer do not meet that.

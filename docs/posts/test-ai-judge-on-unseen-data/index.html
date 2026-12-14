@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Why I test an AI judge on data it has never seen · Philipp Heider</title>
-<meta name="description" content="When you tune a prompt on a test set, the score on that set is no longer a measurement. This is how I keep the scores of my AI checks honest.">
+<title>How I test an AI judge on data it has not seen · Philipp Heider</title>
+<meta name="description" content="Machine learning teams split data into training, validation and test sets. The same discipline applies to a prompt. This post shows how I apply it to AI judges, and what I add for a regulated setting.">
 <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex, noai, noimageai">
 <meta name="googlebot" content="noindex, nofollow, noarchive, nosnippet, noimageindex, noai, noimageai">
 <meta name="bingbot" content="noindex, nofollow, noarchive, nosnippet, noimageindex, noai, noimageai">
@@ -30,22 +30,22 @@
 <article class="post">
   <header class="post-head"><div class="wrap narrow">
     <a class="back" href="/#posts">All posts</a>
-    <p class="eyebrow"><span>02 / 19</span><span>Evaluation</span></p>
-    <h1>Why I test an AI judge on data it has never seen</h1>
-    <p class="lead">When you tune a prompt on a test set, the score on that set is no longer a measurement. This is how I keep the scores of my AI checks honest.</p>
+    <p class="eyebrow"><span>02 / 16</span><span>Evaluation</span></p>
+    <h1>How I test an AI judge on data it has not seen</h1>
+    <p class="lead">Machine learning teams split data into training, validation and test sets. The same discipline applies to a prompt. This post shows how I apply it to AI judges, and what I add for a regulated setting.</p>
     <p class="byline"><strong>Philipp Heider</strong><time datetime="2026-12-14">2026-12-14</time><span>6 min read</span></p>
-    <section class="takeaways" aria-label="Key takeaways"><h2>Key takeaways</h2><ul><li>A score on the set that you tuned on shows fit, not quality.</li><li>Write the pass criteria before the run, and use each held-out set for one decision only.</li><li>Calibrate on the model that runs in production, and let a different vendor write the expected answers.</li><li>A pure model swap needs a qualification run on a frozen set, not a new calibration.</li></ul></section>
+    <section class="takeaways" aria-label="Key takeaways"><h2>Key takeaways</h2><ul><li>A score on the set that you tuned on shows fit, not quality.</li><li>Write the pass criteria before the run, and use each held-out set for one decision only.</li><li>Count an abstention on a real problem as a miss, and let a different vendor write the expected answers.</li><li>A pure model swap needs a qualification run on a frozen set. A frozen set that you reuse wears out, so refresh it.</li></ul></section>
   </div></header>
   <div class="wrap narrow">
     <div class="prose">
 <p>An LLM judge reads a text and gives a verdict. For example: “Does this sentence agree with its source?” In a regulated document, this verdict decides which sentences a person must review.</p>
 <p>So a judge is a measurement instrument, and I calibrate an instrument before I use it. I must know two numbers: how often the judge misses a real problem, and how often it gives a false alarm.</p>
-<p>Most teams agree with this in principle. The trouble is a common procedure that looks correct and is not.</p>
+<p>Machine learning teams know the rule: split the data into a training, a validation and a test set, and touch the test set once. A prompt is tuned like a model, so the same rule applies. For a judge in a regulated setting, I add three things. Abstentions count as misses. The expected answers come from another vendor. A frozen set has a limited life.</p>
 <h2 id="the-trap-tune-then-report">The trap: tune, then report</h2>
 <p>The usual procedure has five steps:</p>
 <ol><li>Collect examples with known answers.</li><li>Run the judge on the examples.</li><li>Read the errors.</li><li>Change the prompt to fix the errors.</li><li>Run the examples again and report the new score.</li></ol>
 <p>The problem is step 5. After step 4, the prompt contains knowledge about these examples. <strong>The new score shows how well the prompt fits these examples, not how well the judge works on the next document.</strong></p>
-<p>I have seen this more than once. In one case, I fitted a threshold on a first set, and it gave good results there. On a fresh set, it failed. The fitted value described the first set, not the problem.</p>
+<p>In one case, I fitted a threshold on a first set, and it gave good results there. On a fresh set, it failed. The fitted value described the first set, not the problem.</p>
 <h2 id="a-held-out-set-is-for-one-decision">A held-out set is for one decision</h2>
 <p>This is the procedure that I use now:</p>
 <ol><li>Write the pass criteria before the run: a minimum recall and a maximum false-alarm rate. Do not change them after you see the results.</li><li>Split the examples into a tuning set and a held-out set. Do not read the held-out set.</li><li>Tune only on the tuning set.</li><li>Run the held-out set one time, and report that score.</li><li>After a change to the prompt or the threshold, use a new held-out set.</li></ol>
@@ -54,7 +54,7 @@
 <p>This rule has a real cost. Fresh examples with known answers take time to collect, and some ideas fail on the fresh set after a week of work. I accept that, because the alternative is a number that I cannot trust.</p>
 <h2 id="abstentions-count-as-misses">Abstentions count as misses</h2>
 <p>A judge can abstain, for example when the model gives no usable answer (see <a href="/posts/ai-safeguard-fails-loud/">the first post</a>). In a recall measurement, I count an abstention on a real problem as a miss.</p>
-<p>An illustrative example shows why. Take a held-out set has 40 real problems and 160 clean claims. The judge finds 34 problems, abstains on 4 and misses 2. It also gives 6 false alarms on the clean claims.</p>
+<p>An illustrative example shows why. Take a held-out set that has 40 real problems and 160 clean claims. The judge finds 34 problems, abstains on 4 and misses 2. It also gives 6 false alarms on the clean claims.</p>
 <ul><li>Recall with abstentions as misses: 34 / 40 = 0.85.</li><li>Recall without the abstentions: 34 / 36 = 0.94.</li><li>False-alarm rate: 6 / 160 = 0.0375.</li></ul>
 <p>The second recall looks better, but it hides 4 problems that nobody checked. A judge must not get a better score because it abstains often.</p>
 <p>Also look at the size of the set. With only 40 real problems, a recall of 0.85 carries wide uncertainty, so the set must be large enough for the decision that depends on it.</p>
@@ -91,6 +91,8 @@
 <ol><li>Send one request to check that the model accepts the request format.</li><li>Run the frozen held-out set on the new model, with the same pass criteria.</li><li>If the model passes, let it replace the old model. If it fails, keep the old model.</li></ol>
 <p>This reuse is safe only while nothing changes because of the result. If a model fails and you change the prompt until it passes, the frozen set is spent.</p>
 <p>Step 1 looks trivial and is not. New models reject parameters that older models accepted, for example a temperature value or a setting for the thinking budget. Such errors reach production easily, because every test with a mock model passes.</p>
+<h2 id="the-limit-a-frozen-set-wears-out">The limit: a frozen set wears out</h2>
+<p>A qualification run reuses one frozen set for many model swaps. Choosing between models by pass or fail on the same set is also a form of adaptive reuse. Each decision leaks a little of the set into the choice, and over many swaps the set measures fit again. I treat a frozen set as a consumable. I count how often it decided something, and I refresh it from new examples on a schedule, or sooner when a prompt changes.</p>
 <h2 id="what-a-score-can-claim">What a score can claim</h2>
 <p>A calibration claims that on the next document, the judge will miss about this many problems. Only data that the judge never saw can support that claim. So fix the pass criteria before the run, leave the held-out set unread, and use it for one decision.</p>
     </div>
@@ -98,7 +100,7 @@
       <p><strong>Philipp Heider</strong> is an engineer who understands complex problems and finds solutions to them, with software and AI.
       <a href="/about/">More about me</a>.</p>
     </aside>
-    <nav class="read-next" aria-label="Read next"><h2>Read next</h2><ul><li><a href="/posts/ai-safeguard-fails-loud/"><span class="rn-meta">01 · AI reliability</span><span class="rn-title">How to ensure an AI safeguard fails loud</span></a></li><li><a href="/posts/hidden-coupling-shared-helper/"><span class="rn-meta">10 · Architecture</span><span class="rn-title">How I overcome hidden coupling by fixing the shared helper, not the caller</span></a></li></ul></nav>
+    <nav class="read-next" aria-label="Read next"><h2>Read next</h2><ul><li><a href="/posts/ai-safeguard-fails-loud/"><span class="rn-meta">01 · AI reliability</span><span class="rn-title">An AI check that cannot run must say so</span></a></li><li><a href="/posts/hidden-coupling-shared-helper/"><span class="rn-meta">10 · Architecture</span><span class="rn-title">A rule copied into many places: fix the shared helper, not one caller</span></a></li></ul></nav>
   </div>
 </article>
 </main>

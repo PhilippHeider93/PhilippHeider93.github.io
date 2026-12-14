@@ -53,6 +53,14 @@ NUMBER_WORDS = {3: 'Three', 4: 'Four', 5: 'Five', 6: 'Six', 7: 'Seven', 8: 'Eigh
                 11: 'Eleven', 12: 'Twelve', 13: 'Thirteen', 14: 'Fourteen', 15: 'Fifteen', 16: 'Sixteen',
                 17: 'Seventeen', 18: 'Eighteen', 19: 'Nineteen', 20: 'Twenty'}
 
+# Posts that were merged into another post. The old address keeps working: it forwards to the new one.
+REDIRECTS = {
+    'audit-trail-reads': 'erasure-and-audit-trail',
+    'reasoning-effort': 'ai-safeguard-fails-loud',
+    'prompt-caching': 'operating-llm-calls',
+    'rate-limits-and-retries': 'operating-llm-calls',
+}
+
 # The home page lists the posts in these groups, in this order; ranks run on across the groups.
 GROUPS = {
     'trust': 'Trustworthy AI output',
@@ -521,6 +529,18 @@ def main() -> None:
                 '<h1>This page does not exist</h1><p class="lead">The address can be old, or it can contain a typing error.</p>'
                 '<p><a class="btn" href="/">Go to the start page</a></p></div></section>')
     write('404.html', page('Page not found', 'This page does not exist.', notfound))
+    slugs = {p['slug'] for p in posts}
+    for old, new in REDIRECTS.items():
+        if old in slugs or new not in slugs:
+            raise SystemExit(f'redirect {old} -> {new}: the old post must be gone and the new one must exist')
+        target = f'/posts/{new}/'
+        write(f'posts/{old}/index.html', f'''<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Moved</title>
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="refresh" content="0; url={target}">
+<link rel="canonical" href="{target}">
+</head><body><p>This post is now part of <a href="{target}">another post</a>.</p></body></html>
+''')
 
     print(f'built {len(posts)} posts into {OUT.relative_to(ROOT)}/')
 

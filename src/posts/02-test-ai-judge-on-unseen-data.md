@@ -1,11 +1,11 @@
 ---
-title: Why I test an AI judge on data it has never seen
+title: How I test an AI judge on data it has not seen
 rank: 2
 area: evals
 group: trust
 date: 2026-12-14
-summary: When you tune a prompt on a test set, the score on that set is no longer a measurement. This is how I keep the scores of my AI checks honest.
-takeaways: A score on the set that you tuned on shows fit, not quality. | Write the pass criteria before the run, and use each held-out set for one decision only. | Calibrate on the model that runs in production, and let a different vendor write the expected answers. | A pure model swap needs a qualification run on a frozen set, not a new calibration.
+summary: Machine learning teams split data into training, validation and test sets. The same discipline applies to a prompt. This post shows how I apply it to AI judges, and what I add for a regulated setting.
+takeaways: A score on the set that you tuned on shows fit, not quality. | Write the pass criteria before the run, and use each held-out set for one decision only. | Count an abstention on a real problem as a miss, and let a different vendor write the expected answers. | A pure model swap needs a qualification run on a frozen set. A frozen set that you reuse wears out, so refresh it.
 related: ai-safeguard-fails-loud, hidden-coupling-shared-helper
 ---
 
@@ -13,7 +13,7 @@ An LLM judge reads a text and gives a verdict. For example: "Does this sentence 
 
 So a judge is a measurement instrument, and I calibrate an instrument before I use it. I must know two numbers: how often the judge misses a real problem, and how often it gives a false alarm.
 
-Most teams agree with this in principle. The trouble is a common procedure that looks correct and is not.
+Machine learning teams know the rule: split the data into a training, a validation and a test set, and touch the test set once. A prompt is tuned like a model, so the same rule applies. For a judge in a regulated setting, I add three things. Abstentions count as misses. The expected answers come from another vendor. A frozen set has a limited life.
 
 ## The trap: tune, then report
 
@@ -27,7 +27,7 @@ The usual procedure has five steps:
 
 The problem is step 5. After step 4, the prompt contains knowledge about these examples. **The new score shows how well the prompt fits these examples, not how well the judge works on the next document.**
 
-I have seen this more than once. In one case, I fitted a threshold on a first set, and it gave good results there. On a fresh set, it failed. The fitted value described the first set, not the problem.
+In one case, I fitted a threshold on a first set, and it gave good results there. On a fresh set, it failed. The fitted value described the first set, not the problem.
 
 ## A held-out set is for one decision
 
@@ -49,7 +49,7 @@ This rule has a real cost. Fresh examples with known answers take time to collec
 
 A judge can abstain, for example when the model gives no usable answer (see [the first post](/posts/ai-safeguard-fails-loud/)). In a recall measurement, I count an abstention on a real problem as a miss.
 
-An illustrative example shows why. Take a held-out set has 40 real problems and 160 clean claims. The judge finds 34 problems, abstains on 4 and misses 2. It also gives 6 false alarms on the clean claims.
+An illustrative example shows why. Take a held-out set that has 40 real problems and 160 clean claims. The judge finds 34 problems, abstains on 4 and misses 2. It also gives 6 false alarms on the clean claims.
 
 - Recall with abstentions as misses: 34 / 40 = 0.85.
 - Recall without the abstentions: 34 / 36 = 0.94.
@@ -109,6 +109,10 @@ Model vendors release new versions often. A pure model swap changes neither the 
 This reuse is safe only while nothing changes because of the result. If a model fails and you change the prompt until it passes, the frozen set is spent.
 
 Step 1 looks trivial and is not. New models reject parameters that older models accepted, for example a temperature value or a setting for the thinking budget. Such errors reach production easily, because every test with a mock model passes.
+
+## The limit: a frozen set wears out
+
+A qualification run reuses one frozen set for many model swaps. Choosing between models by pass or fail on the same set is also a form of adaptive reuse. Each decision leaks a little of the set into the choice, and over many swaps the set measures fit again. I treat a frozen set as a consumable. I count how often it decided something, and I refresh it from new examples on a schedule, or sooner when a prompt changes.
 
 ## What a score can claim
 

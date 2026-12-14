@@ -1,80 +1,57 @@
 ---
-title: Four governance decisions for AI in a regulated product
+title: A machine read a figure from a PDF. Do I show it, or wait for a person?
 rank: 11
 area: compliance
 group: compliance
 date: 2026-12-14
-summary: A policy says what you want. The system shows what you do. These are four governance questions from my product, the options I compared, and the price of each choice.
-takeaways: Write each governance rule as a short decision: the options, what each one costs, and your choice. | An option is rarely wrong in general. It is wrong for a situation. | Write down the price that you accept, before an audit finds it.
-related: marking-ai-text, audit-trail-reads, tenant-isolation, erasure-and-audit-trail
+summary: One governance decision from my product, written as a decision record. Three options for a figure that a machine read from an official table, what each one costs, and the price of my choice.
+takeaways: Write a hard governance rule as a short decision record: context, options, choice, price. | A label on a machine-made figure does not travel with the figure. | Judge the option by the harm of a wrong figure, not by the average accuracy of the reader. | Record the price of the choice before an audit finds it.
+related: marking-ai-text, tenant-isolation, erasure-and-audit-trail
 ---
 
-A governance policy says what a company wants: "we protect data", "a person stays in control". An auditor or a customer's IT team then checks what the system really does.
+Most governance papers state wishes: "a person stays in control". I find one written decision more useful than a policy. This is one of them.
 
-So I write each governance rule as a short decision: the question, the options, what each option costs, and my choice. Here are four of them.
+I write such decisions as short architecture decision records (ADRs, a format from Michael Nygard): context, options, choice, consequences. For the risk, I use the lens of risk-based assurance, as in GAMP 5 and CSA. The effort goes where a failure does the most harm.
 
 > **Note:** This is how I decided for my own product. It is not legal advice.
 
-## 1. What may we store from other publishers?
+## The question
 
-My system reads guidelines, registers and statistics from many publishers. Each publisher has its own terms. Some allow copies, some allow reading only, and some do not allow automated access at all.
+My product helps people cite the annual cost of a treatment from an official decision document. The figures sit in tables inside PDF files. The layout changes from one decision to the next. There are ranges, combined parts, footnotes and tables that continue on the next page.
 
-| Option | Good | Bad |
-|---|---|---|
-| Store everything | Fast and simple | Some copies break the publisher's terms |
-| Store nothing, always read live | No copies to explain | Slow, and the source can change between two reads |
-| Decide for each source | Each source follows its own terms | Someone must keep the list up to date |
+I have two machine readers for these tables. On my test decisions, both are good. Both are also sometimes wrong in a way that the reader cannot see. A range is read as its lower bound. A part is read as the whole. A row on a continuation page is missed.
 
-**My choice:** each source has a recorded right, with the evidence for it. The right decides one of three things: we may keep a copy, we may only read it live, or we do not use it.
+In a regulated dossier, a wrong cost is worse than no cost. The reader of the document cannot tell a machine reading from a checked one.
 
-**The price:** the list needs care. When a publisher changes its terms, someone must look again.
+So the question is: **when a machine reads a figure, do I show it, or do I wait for a person?**
 
-## 2. Is every change recorded?
-
-Rules for electronic records, such as 21 CFR Part 11 in the US, ask for an audit trail: a record of who changed what and when.
-
-My first design saved the change first and the record second. Then I found changes that a start-up script had made with no record at all. A script has no one to try again when the record fails.
+## The options
 
 | Option | Good | Bad |
 |---|---|---|
-| Save the change, then the record | Simple | A change can exist without its record |
-| Save both in one step | No change without its record | A little slower, and more code |
+| Show the figure with a "machine-read" label | Fast. No human work. | A label does not travel. People copy the figure and leave the label behind. A mark cannot make a wrong figure right. |
+| Show the figure once the reader's record is good enough | Scales. No human work per figure. | Needs a fair record, and a "good enough" bar that I set. An average hides the rare wrong figure, and the harm sits in that tail. |
+| A person confirms, and users see only confirmations | A named person and the exact pages stand behind each figure. | Every new figure waits. Operator time becomes a cost. |
+| Let the user who cites the figure confirm it | No queue. | The confirmation is shared by all customers. One customer would confirm for the others. |
 
-**My choice:** for the data that the platform itself manages, the change and its record are saved in one step. If the record fails, the change is undone. I added the missing old records afterwards and marked them as late.
+## The choice
 
-**The price:** when a script makes a change, the record names the script, not the person who ran it.
+The third option. A reader only proposes. A platform operator checks the cost pages by hand. Users read only what a person confirmed. Until then, the figure shows as "being checked".
 
-## 3. Who vouches for a number that a machine read?
+A confirmation is stored with the evidence that the operator saw. It does not change afterwards. Each confirmation also scores every reader version against a person's answer. That gives me a record of each reader on real cases, so I can decide the second option later on evidence, if I want to. The record is information. It does not switch anything on.
 
-Some numbers that users cite sit in tables in official PDF files. Machine readers get most of them right. When they are wrong, nobody can see it: a range becomes a single value, or a part becomes the whole. In a regulated document, a wrong number is worse than no number.
+A test fails if any path would send a reader's figure to a customer. Changing that rule means changing the decision record first.
 
-| Option | Good | Bad |
-|---|---|---|
-| Show the number with a "machine-read" label | Fast and cheap | People copy the number without the label |
-| A machine suggests, a person confirms, users see only confirmed numbers | A person stands behind every number | Users wait until someone checks |
+## The price
 
-**My choice:** the second option. It is built and not yet switched on. Until a person confirms a number, it shows as "being checked".
+- **Time.** A new figure reads "being checked" until an operator confirms it. I will measure the effort on the first real cases.
+- **A person is a bottleneck.** The queue shows the load and the oldest wait.
+- **A person also makes mistakes.** The checks make a mistake visible after the fact. They do not prevent it.
 
-**The price:** time. Every number waits for a person.
+The status is: built, not yet switched on.
 
-## 4. May the AI change its own rules?
+## What I would change my mind on
 
-My system turns people's corrections into suggestions, for example a better instruction for an agent. That is useful. But if a suggestion could also change what the agent is allowed to do, the AI would set its own permissions.
+If the record of a reader stays clean across a fair sample, I will reconsider the second option. It would also need a second vendor to check the reader, a cost estimate and my own decision. The three-option table stays in the record, so the next decision starts from the old reasons.
 
-| Option | Good | Bad |
-|---|---|---|
-| Apply a suggestion when a test score improves | Fast learning | The tests drift with the system, so "better" can hide damage |
-| A person approves each suggestion | Clear responsibility | A reviewer can miss a permission change that reads like style |
-| Lock the permissions, and let the AI suggest only wording | Permissions stay in human hands | Slower learning |
-
-**My choice:** the third option. What an agent may do, such as its tools, its sources and when a person must approve, is locked in code. A learning suggestion can only change wording. It is checked before a person sees it, and the person decides.
-
-**The price:** the system learns more slowly.
-
-## What I take from this
-
-1. **A short decision record is the cheapest governance tool that I know.** It takes an hour and keeps the reason for later.
-2. **Options fit situations.** A "machine-read" label is fine for a rough estimate. It is not fine for a number in a regulated document.
-3. **Write down the price.** A known limit that is written down is a decision. A limit that nobody wrote down is a finding in the next audit.
-
-More on related topics: [marking AI text](/posts/marking-ai-text/), [tenant isolation](/posts/tenant-isolation/), [reading the audit trail](/posts/audit-trail-reads/) and [erasure](/posts/erasure-and-audit-trail/).
+More on related topics: [marking AI text](/posts/marking-ai-text/), [tenant isolation](/posts/tenant-isolation/) and [erasure and the audit trail](/posts/erasure-and-audit-trail/).
