@@ -4,19 +4,31 @@ rank: 11
 area: operations
 date: 2026-12-14
 summary: When a model provider answers "too many requests", the first idea is to retry more. I built a retry layer, measured it, and deleted it. The fix was less load, not more patience.
-takeaways: Measure what your client library already does before you add a layer. Mine already retried and respected the server's wait time. | Retries on top of retries multiply requests: up to 12 for one call in my case. | Limit the calls in flight for each tenant, in a store that every process can read. | Give the limit one key. Two pools with different keys repeat the original problem one layer up.
+takeaways: Measure what your client library already does before you add a layer. Mine already retried and respected the server's wait time. | Retries on top of retries multiply requests: three tries in each of two layers already send nine requests for one call. | Limit the calls in flight for each tenant, in a store that every process can read. | Give the limit one key. Two pools with different keys repeat the original problem one layer up.
 related: stop-buttons-and-background-workers, prompt-caching
 ---
 
-A busy AI application sends many model calls at the same time. At some point, the provider answers with HTTP 429: too many requests. Jobs fail, and in my system, failed jobs went to a dead-letter queue.
+A busy AI application sends many model calls at the same time. At some point, the provider answers with HTTP [429](https://www.rfc-editor.org/rfc/rfc6585#section-4): too many requests. Jobs fail, and in my system, failed jobs went to a dead-letter queue.
 
 The first idea is obvious: retry more, and wait longer between the retries. I built exactly that, and then I deleted it.
 
 ## Observation 1: the library already did it
 
-Before I connected my retry layer, I measured what the provider SDKs did without it. The result: they already retried a rate-limited request, and they respected the `Retry-After` header, the time that the server asks you to wait. With the default settings, a test request was sent 2 times and then succeeded. With retries switched off, it was sent 1 time and failed.
+Before I connected my retry layer, I measured what the provider SDKs did without it. The result: they already retried a rate-limited request, and they respected the [`Retry-After`](https://www.rfc-editor.org/rfc/rfc9110#field.retry-after) header, the time that the server asks you to wait. With the default settings, a rate-limited test request was retried and then succeeded. With retries switched off, it failed at once.
 
-So my layer multiplied the requests instead of adding patience. My retries wrapped the retries of the library, and one call could send up to 12 requests. The extra attempts also used up the time limit of each call, which made dead letters more likely.
+So my layer multiplied the requests instead of adding patience. My retries wrapped the retries of the library, and the attempts of the two layers multiply. A simple example shows the size. If my layer tries a call 3 times and the library tries each of those 3 times, one call sends 9 requests to a provider that is already overloaded. The extra attempts also used up the time limit of each call, which made dead letters more likely.
+
+This effect is well known in site reliability engineering. The [chapter on cascading failures](https://sre.google/sre-book/addressing-cascading-failures/) of Google's SRE book warns against retries at several layers, because the attempts multiply. The rule is easy to break when one of the layers is a library default that nobody looks at.
+
+## How to find out what your client already does
+
+The check takes less than an hour, and it needs no real provider:
+
+1. Start a local stub that answers the first request with 429 and a `Retry-After` of one second, and every later request with 200.
+2. Point the client library at the stub with its default settings. Count the requests that arrive, and measure the time between them.
+3. Repeat with the retries of the library switched off, and then with your own layer switched on.
+
+The count tells you how many layers retry. The time between the requests tells you whether the client respects the wait that the server asks for. Run the check again when you update the library, because defaults change between versions.
 
 !figure[retry-layers] Before: two retry layers multiply the requests for one call. After: one shared limit for each tenant controls how many calls run, and the library alone does the retries.
 

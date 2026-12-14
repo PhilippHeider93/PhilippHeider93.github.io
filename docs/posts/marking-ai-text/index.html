@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>How to mark AI-generated text when the origin is unknown · Philipp Heider</title>
-<meta name="description" content="The EU AI Act asks for a machine-readable mark on AI-generated text. The difficult case is not &quot;AI&quot; or &quot;human&quot;. It is the document whose origin the system cannot prove.">
+<meta name="description" content="The EU AI Act asks for a machine-readable mark on AI-generated text. The difficult case is not &quot;AI&quot; or &quot;human&quot;. It is the document whose origin the system cannot prove. This post shows the data model, a resolver that returns &quot;unknown&quot;, and the questions an auditor asks.">
 <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex, noai, noimageai">
 <meta name="googlebot" content="noindex, nofollow, noarchive, nosnippet, noimageindex, noai, noimageai">
 <meta name="bingbot" content="noindex, nofollow, noarchive, nosnippet, noimageindex, noai, noimageai">
@@ -32,25 +32,87 @@
     <a class="back" href="/#posts">All posts</a>
     <p class="eyebrow"><span>15 / 17</span><span>Compliance</span></p>
     <h1>How to mark AI-generated text when the origin is unknown</h1>
-    <p class="lead">The EU AI Act asks for a machine-readable mark on AI-generated text. The difficult case is not “AI” or “human”. It is the document whose origin the system cannot prove.</p>
-    <p class="byline"><strong>Philipp Heider</strong><time datetime="2026-12-14">2026-12-14</time><span>3 min read</span></p>
-    <section class="takeaways" aria-label="Key takeaways"><h2>Key takeaways</h2><ul><li>Use more than two values: generated, mixed, assisted, none and unknown.</li><li>Never write “none” for a document that the system cannot settle. Write “unknown”.</li><li>If the system cannot write the mark, it must say so: ship the file, and report that the mark is not there.</li></ul></section>
+    <p class="lead">The EU AI Act asks for a machine-readable mark on AI-generated text. The difficult case is not “AI” or “human”. It is the document whose origin the system cannot prove. This post shows the data model, a resolver that returns “unknown”, and the questions an auditor asks.</p>
+    <p class="byline"><strong>Philipp Heider</strong><time datetime="2026-12-14">2026-12-14</time><span>6 min read</span></p>
+    <section class="takeaways" aria-label="Key takeaways"><h2>Key takeaways</h2><ul><li>Use more than two values: generated, mixed, assisted, none and unknown.</li><li>Never write “none” for a document that the system cannot settle. Write “unknown”.</li><li>Record the origin of each section when it is written, and derive the mark from those records at export.</li><li>If the system cannot write the mark, it must say so: ship the file, and report that the mark is not there.</li></ul></section>
   </div></header>
   <div class="wrap narrow">
     <div class="prose">
 <p>Article 50(2) of the EU AI Act asks providers of AI systems that generate text to mark the output in a machine-readable format. Each document that my platform exports now carries such a mark. The visible text does not change. The mark goes into the metadata of the file.</p>
+<p>The hard part is the honesty of the value, not the file format. A wrong value is worse than a missing one, because tools and readers will trust it.</p>
+<p>An “origin mark” is a value in the file metadata that states how the text was made. The system derives it from stored records and never guesses it.</p>
+<h2 id="where-the-mark-comes-from">Where the mark comes from</h2>
+<p>A mark is only as good as the records behind it. The system cannot look at a finished document and tell which parts an AI wrote. It has to record the origin of each section while the section is written, and derive the mark from those records at export.</p>
+<p>In my platform, one function reads the origin of each section from stored records. The mark and the AI-use disclosure annex both use this function, so the two cannot disagree. A translated copy takes the origin of its original, and a hand draft that the AI continued counts as “assisted”.</p>
+<p>A section with no usable record is “not determinable”. The system never reads that as “hand-written”.</p>
 <h2 id="five-values-not-two">Five values, not two</h2>
 <p>A document is rarely “AI” or “human”. So the mark has five values:</p>
 <ul><li><strong>generated:</strong> AI wrote the content.</li><li><strong>mixed:</strong> some sections are AI text, some are not.</li><li><strong>assisted:</strong> AI helped with text that a person wrote, for example with a rephrase.</li><li><strong>none:</strong> the records show no AI use, and the system can prove it.</li><li><strong>unknown:</strong> the system cannot decide.</li></ul>
 <p>Article 50 exempts AI that only assists with standard editing. I still mark such text as “assisted”, so that the reader can decide.</p>
 <p><strong>The value that matters most is the last one.</strong> A section without a recorded origin, a read that failed or a document with no content is “unknown”, never “none”. “None” is a claim, and the system makes it only when its records support it (see <a href="/posts/unknown-is-not-zero/">why “unknown” is not zero</a>).</p>
+<h2 id="a-resolver-that-can-say-unknown">A resolver that can say “unknown”</h2>
+<p>The sketch below shows the core of such a resolver. The names are illustrative. The point is the order of the tests: every route to “unknown” comes before any route to “none”.</p>
+<figure class="code"><div class="code-head"><span class="code-lang">TypeScript</span><button class="code-copy" type="button" hidden>Copy</button></div><pre><code><span class="t-kw">type</span> <span class="t-type">SectionOrigin</span> = <span class="t-string">'ai_generated'</span> | <span class="t-string">'ai_assisted'</span> | <span class="t-string">'human'</span> | <span class="t-string">'not_determinable'</span>;
+<span class="t-kw">type</span> <span class="t-type">AiContent</span> = <span class="t-string">'generated'</span> | <span class="t-string">'mixed'</span> | <span class="t-string">'assisted'</span> | <span class="t-string">'none'</span> | <span class="t-string">'unknown'</span>;
+
+<span class="t-kw">interface</span> <span class="t-type">SectionRecord</span> {
+  id: <span class="t-type">string</span>;
+  origin: <span class="t-type">SectionOrigin</span>;
+  isEmpty: <span class="t-type">boolean</span>;
+}
+
+<span class="t-kw">function</span> <span class="t-fn">resolveMark</span>(sections: <span class="t-kw">readonly</span> <span class="t-type">SectionRecord</span>[], readFailed: <span class="t-type">boolean</span>): <span class="t-type">AiContent</span> {
+  <span class="t-kw">if</span> (readFailed) <span class="t-kw">return</span> <span class="t-string">'unknown'</span>;
+
+  <span class="t-kw">const</span> content = sections.<span class="t-fn">filter</span>((s) =&gt; !s.isEmpty);
+  <span class="t-kw">if</span> (content.length === <span class="t-number">0</span>) <span class="t-kw">return</span> <span class="t-string">'unknown'</span>;
+  <span class="t-kw">if</span> (content.<span class="t-fn">some</span>((s) =&gt; s.origin === <span class="t-string">'not_determinable'</span>)) <span class="t-kw">return</span> <span class="t-string">'unknown'</span>;
+
+  <span class="t-kw">const</span> generated = content.<span class="t-fn">filter</span>((s) =&gt; s.origin === <span class="t-string">'ai_generated'</span>).length;
+  <span class="t-kw">const</span> assisted = content.<span class="t-fn">filter</span>((s) =&gt; s.origin === <span class="t-string">'ai_assisted'</span>).length;
+
+  <span class="t-kw">if</span> (generated === content.length) <span class="t-kw">return</span> <span class="t-string">'generated'</span>;
+  <span class="t-kw">if</span> (generated &gt; <span class="t-number">0</span>) <span class="t-kw">return</span> <span class="t-string">'mixed'</span>;
+  <span class="t-kw">if</span> (assisted &gt; <span class="t-number">0</span>) <span class="t-kw">return</span> <span class="t-string">'assisted'</span>;
+  <span class="t-kw">return</span> <span class="t-string">'none'</span>;
+}</code></pre></figure>
+<p>A document with no content at all is also “unknown”, because “none” would be a claim without support.</p>
+<p>The mark can be set per document or per section. With the section scope, the file also lists each section with its origin.</p>
 <h2 id="one-mark-each-file-format">One mark, each file format</h2>
 <p>The same values go into each export format, in the place that the format provides for them:</p>
 <ul><li><strong>Word:</strong> custom document properties. A long list of sections goes into a custom XML part, because a Word property holds only 255 characters.</li><li><strong>PDF:</strong> document information keys and an XMP packet with the IPTC “digital source type”, for example <code>trainedAlgorithmicMedia</code> when all content is AI-generated.</li><li><strong>Markdown:</strong> a front matter block at the top of the file.</li></ul>
+<p>For “none” and “unknown”, the PDF carries no IPTC value, because neither one claims that AI made the content.</p>
+<p>If the customer supplies a Word template, the export rewrites only the properties in its own namespace. A template that was itself an earlier export must not keep an old mark. All other properties of the template stay byte for byte as they were.</p>
 <h2 id="a-mark-that-fails-must-be-loud">A mark that fails must be loud</h2>
 <p>Sometimes the system cannot write the mark. Then the file still ships, because the user needs it, and the export response says that the mark is not in the file. A file that lacks its mark but looks marked would be the silent failure from <a href="/posts/ai-safeguard-fails-loud/">the first post</a>.</p>
+<p>The result of the write is a value, not a log line:</p>
+<figure class="code"><div class="code-head"><span class="code-lang">TypeScript</span><button class="code-copy" type="button" hidden>Copy</button></div><pre><code><span class="t-kw">type</span> <span class="t-type">MarkResult</span> =
+  | { written: <span class="t-kw">true</span>; value: <span class="t-type">AiContent</span> }
+  | { written: <span class="t-kw">false</span>; reason: <span class="t-type">string</span> };
+
+declare <span class="t-kw">function</span> <span class="t-fn">writeMark</span>(file: <span class="t-type">Uint8Array</span>, value: <span class="t-type">AiContent</span>): <span class="t-type">Uint8Array</span>;
+
+<span class="t-kw">function</span> <span class="t-fn">exportWithMark</span>(
+  file: <span class="t-type">Uint8Array</span>,
+  value: <span class="t-type">AiContent</span>,
+): { file: <span class="t-type">Uint8Array</span>; mark: <span class="t-type">MarkResult</span> } {
+  <span class="t-kw">try</span> {
+    <span class="t-kw">return</span> { file: <span class="t-fn">writeMark</span>(file, value), mark: { written: <span class="t-kw">true</span>, value } };
+  } <span class="t-kw">catch</span> (err: <span class="t-type">unknown</span>) {
+    <span class="t-kw">const</span> reason = err <span class="t-kw">instanceof</span> <span class="t-type">Error</span> ? err.message : <span class="t-string">'unknown error'</span>;
+    <span class="t-kw">return</span> { file, mark: { written: <span class="t-kw">false</span>, reason } };
+  }
+}</code></pre></figure>
+<p>The export response carries this value, the download dialog says it in one sentence, and the audit record of the export keeps it.</p>
 <h2 id="the-same-rule-for-the-human-statement">The same rule for the human statement</h2>
 <p>Many teams also add a sentence about AI use to the document. The same rule applies there. The statement says that a named person is responsible for the review of the document. It never says that a review took place, because the system holds no record of one.</p>
+<h2 id="what-an-auditor-or-an-it-team-asks">What an auditor or an IT team asks</h2>
+<ul><li><strong>How do you know that “none” is true?</strong> The answer is the rule above: the system writes “none” only when its records support it, and every doubtful case is “unknown”.</li><li><strong>What happens when the mark cannot be written?</strong> The file ships, and the response, the dialog and the audit record all say that the mark is missing.</li><li><strong>Does the mark also say that a person reviewed the text?</strong> No. It says only how the text was made.</li></ul>
+<h2 id="how-to-apply-this-in-your-organisation">How to apply this in your organisation</h2>
+<ol><li>Record the origin of each piece of text at the moment it is created. Do not try to infer it later.</li><li>Define one function that turns origins into a mark, and test every route to “unknown”.</li><li>Use the standard place that each file format offers. Do not invent a new field if a standard one exists.</li><li>Treat a failed write of the mark as an event that a person can see.</li></ol>
+<p>Article 50 does not fix one format for text. Metadata is one technically feasible technique, and a lawyer must confirm the scope for your case.</p>
+<h2 id="what-this-post-does-not-cover">What this post does not cover</h2>
+<ul><li>It does not decide whether your AI use falls under Article 50. The scope, the exemptions and the dates need a lawyer.</li><li>It does not make a mark tamper-proof. Metadata can be edited.</li><li>It does not say how any given tool, for example a word processor, keeps custom properties after a save. Test that for your tools.</li></ul>
 <p>Sources: <a href="https://eur-lex.europa.eu/eli/reg/2024/1689/oj" rel="noopener noreferrer">Regulation (EU) 2024/1689 (AI Act), Article 50</a> · <a href="https://cv.iptc.org/newscodes/digitalsourcetype/" rel="noopener noreferrer">IPTC digital source type vocabulary</a>.</p>
 <p>This post describes an engineering approach. It is not legal advice.</p>
     </div>

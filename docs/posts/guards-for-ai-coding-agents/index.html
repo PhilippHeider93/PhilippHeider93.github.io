@@ -33,17 +33,46 @@
     <p class="eyebrow"><span>10 / 17</span><span>Harness engineering</span></p>
     <h1>How to ensure AI coding agents cannot spend money or touch a customer account</h1>
     <p class="lead">AI coding agents run tests, scripts and AI calls on my development machine all day. Two risks needed guards in code, not instructions: paid calls that nobody approved, and calls through the account of a customer.</p>
-    <p class="byline"><strong>Philipp Heider</strong><time datetime="2026-12-14">2026-12-14</time><span>3 min read</span></p>
+    <p class="byline"><strong>Philipp Heider</strong><time datetime="2026-12-14">2026-12-14</time><span>6 min read</span></p>
     <section class="takeaways" aria-label="Key takeaways"><h2>Key takeaways</h2><ul><li>An instruction to an agent is a request. A guard in code is a lock. Put the important rules into code.</li><li>In development, all AI chat calls go to a local proxy. Any other paid call needs an approved cost estimate first.</li><li>A development process can never use the credentials of a customer. Only the two production services can, and they mark themselves at start.</li><li>Test the guard itself: a deny rule can block four spellings of a command and miss a fifth.</li></ul></section>
   </div></header>
   <div class="wrap narrow">
     <div class="prose">
 <p>In my factory of <a href="/posts/ai-software-factory/">AI coding agents</a>, many sessions run code on one development machine at the same time. They run tests, start scripts and call AI models. Each of these actions can cost money. Some could reach a customer’s resources, if the configuration allowed it.</p>
 <p>I first wrote these rules as instructions for the agents. Then I moved them into code, because <strong>an instruction is a request, and a guard in code is a lock.</strong></p>
+<p>The central idea: a guard decides each action in code, before the action leaves the process, and it fails closed.</p>
+<h2 id="why-code-not-a-sandbox-or-a-rule-file">Why code, not a sandbox or a rule file</h2>
+<p>Three alternatives are possible:</p>
+<ul><li><strong>Instructions only.</strong> They cost nothing, but an agent that misreads them, or one that never loaded them, is not stopped.</li><li><strong>A separate machine or virtual machine per agent.</strong> It limits the damage well. But it does not tell an agent why a call was refused, and it makes shared work harder.</li><li><strong>Separate credentials per agent.</strong> This works when the provider supports it. It does not cover a paid call that uses a valid shared key.</li></ul>
+<p>A guard in the process sits between these. It sees the request before it leaves, it can name the reason, and it adds no new machine. Its weakness is that it covers only the code paths that it knows.</p>
 <h2 id="guard-1-no-paid-ai-call-without-an-approved-estimate">Guard 1: no paid AI call without an approved estimate</h2>
 <p>In each development process, a guard looks at every outgoing AI call:</p>
 <ul><li>A chat call goes to a local proxy, which has no cost for each call.</li><li>Every other paid call, for example embeddings or document parsing, is refused.</li><li>A refused call can pass only when an allowance is open. I open an allowance only after I approve a cost estimate, and I close it after the job.</li></ul>
 <p>The guard runs in every process that is not a production service. A production image does not even contain the proxy.</p>
+<p>The decision is a small function. This sketch shows its shape. The names and values are illustrative.</p>
+<figure class="code"><div class="code-head"><span class="code-lang">TypeScript</span><button class="code-copy" type="button" hidden>Copy</button></div><pre><code><span class="t-kw">interface</span> <span class="t-type">Allowance</span> {
+  requestsLeft: <span class="t-type">number</span>;
+  expiresAt: <span class="t-type">number</span>;   <span class="t-comment">// milliseconds since the epoch</span>
+}
+
+<span class="t-kw">type</span> <span class="t-type">Decision</span> =
+  | { action: <span class="t-string">'route-to-proxy'</span> }
+  | { action: <span class="t-string">'allow'</span> }
+  | { action: <span class="t-string">'refuse'</span>; reason: <span class="t-type">string</span>; remedy: <span class="t-type">string</span> };
+
+<span class="t-kw">function</span> <span class="t-fn">decide</span>(kind: <span class="t-string">'chat'</span> | <span class="t-string">'other'</span>, allowance: <span class="t-type">Allowance</span> | <span class="t-kw">null</span>, now: <span class="t-type">number</span>): <span class="t-type">Decision</span> {
+  <span class="t-kw">if</span> (kind === <span class="t-string">'chat'</span>) <span class="t-kw">return</span> { action: <span class="t-string">'route-to-proxy'</span> };
+  <span class="t-kw">if</span> (allowance === <span class="t-kw">null</span> || allowance.expiresAt &lt;= now || allowance.requestsLeft &lt;= <span class="t-number">0</span>) {
+    <span class="t-kw">return</span> {
+      action: <span class="t-string">'refuse'</span>,
+      reason: <span class="t-string">'Paid call without an open allowance.'</span>,
+      remedy: <span class="t-string">'Ask for an estimate approval, then open an allowance.'</span>,
+    };
+  }
+  <span class="t-kw">return</span> { action: <span class="t-string">'allow'</span> };
+}</code></pre></figure>
+<p>Three details make this guard honest. A refusal always names its remedy. A request that the guard does not recognise is refused, not passed on. And when an allowance for real-provider measurements runs out, chat is refused. It never falls back to the proxy, because a measurement that silently ran on a stand-in would look like a real result. A reply from the proxy also carries its own marker in its identifier, so that I can tell it from a reply of a real provider.</p>
+<p>The proxy has a stop switch as well. After the first limit warning, it writes a marker file and answers with an error until a person removes the file.</p>
 <p>One incident showed a gap. An allowance was valid for the whole machine. While one session had an open allowance for an approved job, a second session started a test run that was meant to cost nothing. That run used the open allowance too. The cost was small, under two dollars. But it showed that an allowance must belong to one process, and the guard must know which process asks. Until then, each session checks the allowance status before a run that must cost nothing.</p>
 <h2 id="guard-2-development-never-uses-a-customer-s-account">Guard 2: development never uses a customer’s account</h2>
 <p>Some customers bring their own AI accounts. A development process must never use them, not even for a quick test.</p>
@@ -52,9 +81,15 @@
 <h2 id="guard-3-the-harness-around-the-agents">Guard 3: the harness around the agents</h2>
 <p>The agents work in a harness with its own rules:</p>
 <ul><li>A pre-commit hook scans for secrets, runs a structural lint and runs the linter on the changed files.</li><li>A pre-push hook refuses a direct push to the main branch.</li><li>Deny rules block dangerous commands, for example the command that ends processes by name.</li></ul>
+<p>One lesson concerns the hooks themselves. The installer copies the hooks into place. After I edit a hook in the repository, the running hook stays the old one until I install it again. A rule in the repository is not yet a rule on the machine.</p>
 <p>Test these rules too. The deny rule for process names blocked four spellings of the command. A different command that finds the processes and ends them one by one did the same thing, and no rule stopped it. A deny rule blocks spellings, not the capability.</p>
 <h2 id="a-cost-trap-in-scripted-agent-calls">A cost trap in scripted agent calls</h2>
 <p>One more observation for anyone who scripts AI agents. A scripted call that starts inside a project folder loads the instructions and notes of that project each time. In my case, that cost about ten times as much as the same call from an empty folder. Now scripted calls start in an empty folder and load only what they need.</p>
+<h2 id="what-this-does-not-show">What this does not show</h2>
+<p>The guards cover the paths that they know. A call that the guard does not recognise is refused. That is the safe side, but each new path needs work. Chat calls to some providers are refused and not proxied. The proxy is not equal to the real provider, so I use its output to build and look, not to calibrate. The guards protect my development machine. They do not replace review of the production system.</p>
+<h2 id="how-to-apply-this-in-your-own-team">How to apply this in your own team</h2>
+<p>In a regulated IT department, you can apply the pattern in four steps:</p>
+<ol><li><strong>List the actions that cost money or touch regulated data.</strong> Start with the three that worry you most.</li><li><strong>Decide in code, before the action leaves the process.</strong> Make “refuse” the default for anything unknown.</li><li><strong>Make each refusal name its remedy.</strong> Otherwise people work around the guard.</li><li><strong>Test the guard with the case that nobody expected.</strong> Then record the outcome, so that an auditor can read it.</li></ol>
 <h2 id="rules-in-code">Rules in code</h2>
 <p>AI agents follow instructions most of the time, and that is not enough for money and customer data. Put each important rule into code, make the default the safe direction, and test the guard with the command that nobody thought of.</p>
     </div>

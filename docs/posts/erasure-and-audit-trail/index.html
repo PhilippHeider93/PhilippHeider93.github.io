@@ -33,22 +33,69 @@
     <p class="eyebrow"><span>17 / 17</span><span>Compliance</span></p>
     <h1>Observations of the right to erasure and the audit trail</h1>
     <p class="lead">GDPR gives people the right to have their data erased. A GxP audit trail must keep what happened. When a reviewer writes a name into a comment, the two rules meet in one record.</p>
-    <p class="byline"><strong>Philipp Heider</strong><time datetime="2026-12-14">2026-12-14</time><span>2 min read</span></p>
-    <section class="takeaways" aria-label="Key takeaways"><h2>Key takeaways</h2><ul><li>A conflict between two rules needs a decision, not a default in the code.</li><li>Write down the decision, its legal basis and the alternative that you rejected.</li><li>Tell your customers in their documentation, so they can tell their own users.</li></ul></section>
+    <p class="byline"><strong>Philipp Heider</strong><time datetime="2026-12-14">2026-12-14</time><span>5 min read</span></p>
+    <section class="takeaways" aria-label="Key takeaways"><h2>Key takeaways</h2><ul><li>A conflict between two rules needs a decision, not a default in the code.</li><li>Write down the decision, its legal basis and the alternative that you rejected.</li><li>Keep identity apart from the record, and bound the free text that enters it.</li><li>Tell your customers in their documentation, so they can tell their own users.</li></ul></section>
   </div></header>
   <div class="wrap narrow">
     <div class="prose">
+<p>Two legal duties can point at the same database row. One says to keep the record. The other says to erase the person. A “retention conflict” is the case where both apply to one record, and the engineer must make the choice visible and not leave it to a default.</p>
 <p>In my platform, reviewers write comments on a draft. The audit record of a comment contains the text of the comment. The reason: the audit trail must be able to show what reached the AI writer.</p>
 <h2 id="where-the-two-rules-meet">Where the two rules meet</h2>
 <p>A comment can contain personal data: a mention of a colleague, a signature, a phone number. GDPR gives a person the right to have such data erased. A GxP audit trail must keep its records unchanged.</p>
 <p>So one record is under two rules that point in opposite directions. The code must not decide this silently, in either direction.</p>
 <h2 id="the-options">The options</h2>
-<p>There were two realistic options:</p>
+<p>There were two realistic options for the comment text:</p>
 <ol><li><strong>Keep the text in the audit record.</strong> The record shows exactly what reached the writer. The personal data stays in the audit trail until the customer leaves the platform.</li><li><strong>Keep only a hash of the text.</strong> A hash contains no readable text. But a hash of a short text can still count as personal data. It also cannot show what the writer saw. An auditor can only confirm that a text matches, if somebody still has the text.</li></ol>
+<p>Two more patterns exist in general. I list them to show the trade-off, not as steps that I took:</p>
+<ul><li><strong>Remove personal data before the write.</strong> A filter looks for names and numbers in the text. A filter misses some, and it also changes what the record says about the text that reached the writer.</li><li><strong>Encrypt each text with its own key and destroy the key on request.</strong> The record and the chain stay, and the text becomes unreadable. This needs key management for each record, and an auditor can no longer read the text either.</li></ul>
 <h2 id="the-decision">The decision</h2>
 <p>I chose the first option. Article 17(3)(b) GDPR limits the right to erasure. It does not apply when the processing is necessary to meet a legal obligation under EU or national law. My position is that the duty of a regulated customer to keep records is such an obligation. This is the position of an engineer, not a legal opinion. The audit trail must show what reached the writer, and a hash cannot do that.</p>
 <p>I wrote the decision down. The decision, its basis and the rejected option are in the project records. The security document for customers describes the same behaviour, so each customer can inform its own users.</p>
 <p>As the platform provider, I process this data for my customers, and each customer is the controller. So I document the default, and each customer decides whether it fits its own duties. Banks and insurers meet the same conflict between record-keeping duties and erasure.</p>
+<h2 id="keep-identity-apart-from-the-record">Keep identity apart from the record</h2>
+<p>The decision covers the text only. It does not mean that all personal data stays in the trail. The comment record does not hold the name of the reviewer. For reviewers from a Word file who are not users of the tenant, the names are stored apart from the text. An administrator can then erase a person by name, and the text keeps its place in the record.</p>
+<p>Two more rules limit the amount of personal data that can enter the record. A comment has a fixed maximum length, and a longer comment is refused with a message in the preview. The system never cuts it silently. And each comment gets its own audit record, so one large import cannot create one huge record.</p>
+<figure class="code"><div class="code-head"><span class="code-lang">TypeScript</span><button class="code-copy" type="button" hidden>Copy</button></div><pre><code><span class="t-kw">const</span> maxCommentChars = <span class="t-number">2000</span>; <span class="t-comment">// illustrative limit</span>
+
+<span class="t-kw">interface</span> <span class="t-type">CommentAuditRecord</span> {
+  sessionId: <span class="t-type">string</span>;
+  sectionId: <span class="t-type">string</span>;
+  at: <span class="t-type">string</span>;
+  text: <span class="t-type">string</span>; <span class="t-comment">// can hold personal data, see the retention decision</span>
+  <span class="t-comment">// No author name here. Names live in a separate table that can be erased.</span>
+}
+
+<span class="t-kw">type</span> <span class="t-type">CommentCheck</span> =
+  | { ok: <span class="t-kw">true</span>; record: <span class="t-type">CommentAuditRecord</span> }
+  | { ok: <span class="t-kw">false</span>; reason: <span class="t-string">'too_long'</span> };
+
+<span class="t-kw">function</span> <span class="t-fn">buildCommentRecord</span>(
+  sessionId: <span class="t-type">string</span>,
+  sectionId: <span class="t-type">string</span>,
+  text: <span class="t-type">string</span>,
+  at: <span class="t-type">string</span>,
+): <span class="t-type">CommentCheck</span> {
+  <span class="t-kw">if</span> (<span class="t-type">Array</span>.<span class="t-kw">from</span>(text).length &gt; maxCommentChars) {
+    <span class="t-kw">return</span> { ok: <span class="t-kw">false</span>, reason: <span class="t-string">'too_long'</span> };
+  }
+  <span class="t-kw">return</span> { ok: <span class="t-kw">true</span>, record: { sessionId, sectionId, at, text } };
+}</code></pre></figure>
+<p>The decision itself also fits in a small record. If you cannot fill each field, you have not made the decision yet.</p>
+<figure class="code"><div class="code-head"><span class="code-lang">TypeScript</span><button class="code-copy" type="button" hidden>Copy</button></div><pre><code><span class="t-kw">interface</span> <span class="t-type">RetentionDecision</span> {
+  data: <span class="t-type">string</span>;
+  keptBecause: <span class="t-type">string</span>;
+  rejectedOption: <span class="t-type">string</span>;
+  customerNotice: <span class="t-type">string</span>;
+  decidedOn: <span class="t-type">string</span>;
+}</code></pre></figure>
+<h2 id="the-end-of-the-contract">The end of the contract</h2>
+<p>Erasure at the end of the relationship is a separate path. A platform operator first gives the leaving customer the complete tenant as a downloadable archive, and then deletes the tenant permanently. These two actions never run as one step. An interrupted download after a fired delete would leave the customer with no copy.</p>
+<h2 id="what-a-data-protection-officer-or-an-auditor-asks">What a data-protection officer or an auditor asks</h2>
+<ul><li><strong>Which personal data is in the audit trail, and why?</strong> The text of comments, because the trail must show what reached the AI writer. The decision record gives the basis.</li><li><strong>Who is the controller?</strong> The customer. I am the processor, and I document the default so that the customer can judge it.</li><li><strong>Can you erase a named person?</strong> The names are stored apart, so an administrator can erase them. The text stays.</li><li><strong>How long does the text stay?</strong> Until the customer leaves the platform, and the customer security document says so.</li></ul>
+<h2 id="what-this-post-does-not-cover">What this post does not cover</h2>
+<ul><li>It does not say that my decision is right for your product. It applies to my records and my customers.</li><li>It does not cover every erasure case, for example requests for data outside the audit trail.</li><li>It does not give a legal opinion on Article 17(3)(b). My reading is an engineer’s reading.</li></ul>
+<h2 id="how-to-apply-this-in-your-organisation">How to apply this in your organisation</h2>
+<ol><li>List the places where free text can enter a record that you must keep.</li><li>Keep names and other identifiers in a table that you can erase, and let the record point to it.</li><li>Bound the size of free text, and refuse an oversize entry in plain view.</li><li>Write the decision with its basis and the rejected option. Put the same facts in your customer documentation.</li><li>Ask your lawyer and your data-protection officer to confirm the basis for your case.</li></ol>
 <p>Source: <a href="https://eur-lex.europa.eu/eli/reg/2016/679/oj" rel="noopener noreferrer">Regulation (EU) 2016/679 (GDPR), Article 17</a>.</p>
 <p>This post describes an engineering decision. It is not legal advice.</p>
     </div>

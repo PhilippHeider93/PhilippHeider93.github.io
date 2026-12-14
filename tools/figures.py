@@ -185,15 +185,15 @@ def tenant_flow() -> Fig:
 
 
 def effort_range() -> Fig:
-    f = Fig('er', 720, 234, 'Output tokens per verdict for four effort settings: no setting mean 62, range 32 to 133; automatic 52, 32 to 102; '
-            'automatic with low effort 40, 37 to 44; automatic with medium effort 62, 35 to 115. All 24 calls of each setting were correct.')
-    x0, scale = 230, 470 / 140
-    f.text(0, 14, 'Output tokens per verdict \u00b7 24 calls per setting \u00b7 all correct', 't-small')
-    for t in (0, 40, 80, 120):
+    f = Fig('er', 720, 234, 'Illustrative output tokens per verdict for four effort settings: no setting mean 70, range 35 to 150; automatic 60, 35 to 115; '
+            'automatic with low effort 45, 40 to 50; automatic with medium effort 70, 40 to 130. Every call of each setting was correct.')
+    x0, scale = 230, 470 / 160
+    f.text(0, 14, 'Output tokens per verdict \u00b7 illustrative values \u00b7 all correct', 't-small')
+    for t in (0, 40, 80, 120, 160):
         x = x0 + t * scale
         f.raw(f'<line x1="{x:.1f}" y1="30" x2="{x:.1f}" y2="206" class="rule"/>')
         f.text(round(x, 1), 226, str(t), 't-small', 'middle')
-    rows = [('No setting', 62, 32, 133), ('Automatic', 52, 32, 102), ('Automatic, low', 40, 37, 44), ('Automatic, medium', 62, 35, 115)]
+    rows = [('No setting', 70, 35, 150), ('Automatic', 60, 35, 115), ('Automatic, low', 45, 40, 50), ('Automatic, medium', 70, 40, 130)]
     for i, (label, mean, lo, hi) in enumerate(rows):
         y = 52 + i * 46
         best = label == 'Automatic, low'
@@ -231,7 +231,7 @@ def cache_layout() -> Fig:
 
 
 def retry_layers() -> Fig:
-    f = Fig('rl', 720, 236, 'Before: my retry layer wrapped the library retries, and one call could send up to 12 requests. '
+    f = Fig('rl', 720, 236, 'Before: my retry layer wrapped the library retries, so the attempts multiply: three tries in each layer send nine requests. '
             'After: one shared limit for each tenant, and only the library retries, as the server asks.')
     for row, y in (('Before', 26), ('After', 146)):
         f.text(0, y - 10, row, 't-small')
@@ -241,7 +241,7 @@ def retry_layers() -> Fig:
     f.box(0, 26, 150, 68, 'box-soft', 'One call', ('from a job', 't-small'))
     f.box(182, 26, 170, 68, 'box', 'My retry layer', ('tries again', 't-small'))
     f.box(384, 26, 160, 68, 'box', 'Library retry', ('tries again', 't-small'))
-    f.box(576, 26, 144, 68, 'box-signal', 'Provider', ('up to 12 requests', 't-small t-signal'))
+    f.box(576, 26, 144, 68, 'box-signal', 'Provider', ('3 \u00d7 3 = 9 requests', 't-small t-signal'))
     f.box(0, 146, 150, 68, 'box-soft', 'Tenant A', ('all its calls', 't-small'))
     f.box(182, 146, 170, 68, 'box-accent', 'Shared limit', ('a few in flight', 't-accent'))
     f.box(384, 146, 160, 68, 'box', 'Library retry', ('waits as asked', 't-small'))

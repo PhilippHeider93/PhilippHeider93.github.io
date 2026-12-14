@@ -33,22 +33,84 @@
     <p class="eyebrow"><span>16 / 17</span><span>Compliance</span></p>
     <h1>Why reading the audit trail must never write to it</h1>
     <p class="lead">In regulated software, the audit trail records each change. In my system, the screen that shows the audit trail also wrote to it, one record for each time an operator opened it.</p>
-    <p class="byline"><strong>Philipp Heider</strong><time datetime="2026-12-14">2026-12-14</time><span>2 min read</span></p>
-    <section class="takeaways" aria-label="Key takeaways"><h2>Key takeaways</h2><ul><li>The change log records changes. A read changes nothing, so it does not belong in the change log.</li><li>If you must know who read what, keep a separate access log with its own purpose. Apply it to every read of that type.</li><li>An audit record can contain secrets. Return each field on purpose, never the whole row.</li></ul></section>
+    <p class="byline"><strong>Philipp Heider</strong><time datetime="2026-12-14">2026-12-14</time><span>5 min read</span></p>
+    <section class="takeaways" aria-label="Key takeaways"><h2>Key takeaways</h2><ul><li>The change log records changes. A read changes nothing, so it does not belong in the change log.</li><li>If you must know who read what, keep a separate access log with its own purpose. Apply it to every read of that type.</li><li>An audit record can contain secrets. Return each field on purpose, never the whole row.</li><li>Decide who may read the trail, and test each role against each endpoint.</li></ul></section>
   </div></header>
   <div class="wrap narrow">
     <div class="prose">
 <p>FDA 21 CFR Part 11 and EU GMP Annex 11 ask for an audit trail: a record of who changed what, and when. Banks and insurers have comparable duties for the integrity of their records. In my platform, each record also carries a checksum of the record before it. A changed or deleted record then breaks the chain, and a check can find it.</p>
+<p>In this post, the “change log” is the record of who changed what, and an “access log” is a second record of who looked at what. The rule that I follow: keep them apart, and never let a read write into the change log.</p>
+<p>Regulated customers and their auditors ask for both records, so a system must know which one it keeps and why.</p>
 <h2 id="the-defect">The defect</h2>
 <p>A platform operator can look at the audit trail of a customer, for support. The code that served this view wrote a new audit record for each request: “an operator read the audit trail”. It wrote that record into the operator’s own tenant.</p>
 <p>So each look at the list added a line to the list. The trail filled with records about itself, and the real changes became harder to find.</p>
 <h2 id="why-this-was-wrong-and-what-i-changed">Why this was wrong, and what I changed</h2>
 <p><strong>The change log records changes. A read changes nothing.</strong> I removed the write.</p>
 <p>Many rules for sensitive personal data also expect a record of access. That is a second log with a different question: who looked at what.</p>
-<p>The defect also hid a question of consistency. A record of reads on one screen says nothing about reads on all the other screens. A reader of the trail can think that the system records every read, when it records only one type of read.</p>
+<h2 id="three-designs-for-reads">Three designs for reads</h2>
+<p>Three designs are possible:</p>
+<ol><li><strong>Write each read into the change log.</strong> This is what the defect did. The trail grows with every look, the checksum chain gets longer for no gain, and the records that matter are harder to find.</li><li><strong>Write reads into a separate access log.</strong> This answers “who looked at what”. It needs a purpose, a retention rule and a rule for which reads it covers.</li><li><strong>Do not log reads.</strong> This is the simplest design. It is acceptable only when no rule asks for an access record.</li></ol>
+<p>My change log now records changes only. Whether to add an access log is a decision for each type of data, and it must not depend on one screen.</p>
 <p>Knowing who read what is a valid requirement. It needs its own access log, with a written purpose, and it must apply to every read of the same type. A rule that applies to one screen only gives false assurance.</p>
 <h2 id="an-audit-record-can-contain-secrets">An audit record can contain secrets</h2>
 <p>There is a second lesson. A record about a sign-in can contain technical values, for example the identifier of a session. A person who can read the audit trail must not get such values. So each audit view selects, field by field, what the role of the reader permits, and never returns the whole database row.</p>
+<figure class="code"><div class="code-head"><span class="code-lang">TypeScript</span><button class="code-copy" type="button" hidden>Copy</button></div><pre><code><span class="t-kw">interface</span> <span class="t-type">AuthEventRow</span> {
+  id: <span class="t-type">string</span>;
+  tenantId: <span class="t-type">string</span>;
+  userId: <span class="t-type">string</span>;
+  action: <span class="t-string">'login'</span> | <span class="t-string">'logout'</span> | <span class="t-string">'login_failed'</span>;
+  timestamp: <span class="t-type">Date</span>;
+  ipAddress: <span class="t-type">string</span> | <span class="t-kw">null</span>;
+  sessionId: <span class="t-type">string</span>;
+  metadata: <span class="t-type">Record</span>&lt;<span class="t-type">string</span>, <span class="t-type">unknown</span>&gt;;
+  checksum: <span class="t-type">string</span>;
+}
+
+<span class="t-kw">interface</span> <span class="t-type">AuthEventView</span> {
+  id: <span class="t-type">string</span>;
+  userId: <span class="t-type">string</span>;
+  action: <span class="t-type">AuthEventRow</span>[<span class="t-string">'action'</span>];
+  at: <span class="t-type">string</span>;
+  ipAddress: <span class="t-type">string</span> | <span class="t-kw">null</span>;
+}
+
+<span class="t-comment">// The only function that turns a stored row into something a client may see.</span>
+<span class="t-kw">function</span> <span class="t-fn">toAuthEventView</span>(row: <span class="t-type">AuthEventRow</span>): <span class="t-type">AuthEventView</span> {
+  <span class="t-kw">return</span> {
+    id: row.id,
+    userId: row.userId,
+    action: row.action,
+    at: row.timestamp.<span class="t-fn">toISOString</span>(),
+    ipAddress: row.ipAddress,
+  };
+}</code></pre></figure>
+<p>The allow-list works in two layers. The query selects only the safe columns, and the response schema declares only the safe fields. Either layer alone removes the session identifier. If someone adds a column later, it stays hidden until a person adds it to the view on purpose.</p>
+<p>Session identifiers need the same care outside the audit trail. In the operators’ list of active sessions, each row shows an opaque handle, and the handle cannot be turned back into the identifier.</p>
+<h2 id="who-may-read-the-trail">Who may read the trail</h2>
+<p>An audit trail has its own access rule. A reader role that can see documents does not need to see sign-in history. In my platform, a tenant administrator reads the sign-in history of the own tenant, and a platform operator reads any tenant for support. Every other role gets a refusal.</p>
+<figure class="code"><div class="code-head"><span class="code-lang">TypeScript</span><button class="code-copy" type="button" hidden>Copy</button></div><pre><code><span class="t-kw">type</span> <span class="t-type">Scope</span> = { kind: <span class="t-string">'tenant'</span>; tenantId: <span class="t-type">string</span> } | { kind: <span class="t-string">'denied'</span> };
+
+<span class="t-kw">interface</span> <span class="t-type">Reader</span> {
+  tenantId: <span class="t-type">string</span>;
+  isTenantAdmin: <span class="t-type">boolean</span>;
+  isPlatformOperator: <span class="t-type">boolean</span>;
+}
+
+<span class="t-kw">function</span> <span class="t-fn">authEventScope</span>(reader: <span class="t-type">Reader</span>, requestedTenant: <span class="t-type">string</span> | <span class="t-kw">undefined</span>): <span class="t-type">Scope</span> {
+  <span class="t-kw">const</span> target = requestedTenant ?? reader.tenantId;
+  <span class="t-kw">if</span> (reader.isPlatformOperator) <span class="t-kw">return</span> { kind: <span class="t-string">'tenant'</span>, tenantId: target };
+  <span class="t-kw">if</span> (reader.isTenantAdmin &amp;&amp; target === reader.tenantId) {
+    <span class="t-kw">return</span> { kind: <span class="t-string">'tenant'</span>, tenantId: target };
+  }
+  <span class="t-kw">return</span> { kind: <span class="t-string">'denied'</span> };
+}</code></pre></figure>
+<p>The check runs before any lookup. A request for another tenant then gets the same answer whether that tenant exists or not, so the endpoint does not confirm which tenants exist. This is the tenant rule from <a href="/posts/tenant-isolation/">the tenant isolation post</a>.</p>
+<h2 id="what-an-auditor-or-an-it-team-asks">What an auditor or an IT team asks</h2>
+<ul><li><strong>Can I show that no record was removed?</strong> Each tenant has its own chain, and each record includes the checksum of the record before it. A check can walk the chain.</li><li><strong>Who can read the trail?</strong> The answer is a short list of roles, tested one role at a time against each endpoint.</li><li><strong>Do you log reads?</strong> A good answer names the scope: which reads, why and for how long. “On some screens” is a weak answer, because it gives false assurance.</li><li><strong>Does the audit trail hold secrets?</strong> It must not reach a reader who has no need for them.</li></ul>
+<h2 id="what-this-post-does-not-cover">What this post does not cover</h2>
+<ul><li>It does not say that you need an access log. That depends on the rules for your data.</li><li>It does not describe how to design the checksum chain or its verification.</li><li>It does not cover the retention period of audit records, which each customer must set against its own rules.</li></ul>
+<h2 id="how-to-apply-this-in-your-organisation">How to apply this in your organisation</h2>
+<ol><li>List the reads that a rule or a customer asks you to record. Give each one a written purpose.</li><li>Keep the access log apart from the change log, so that each log answers one question.</li><li>Build one view function for each audit endpoint, and ban a direct return of a database row.</li><li>Test the roles. For each endpoint, assert that a role without the right gets a refusal and that no data was read.</li><li>Search the code for a write that sits inside a read route.</li></ol>
 <p>Source: <a href="https://www.ecfr.gov/current/title-21/chapter-I/subchapter-A/part-11" rel="noopener noreferrer">21 CFR Part 11</a>.</p>
 <p>This post describes an engineering approach. It is not legal advice.</p>
     </div>
